@@ -1,7 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { isBlackKey, keyboardGeometry, midiToName, octaveOf } from "@/lib/music";
+import { useTranslation } from "react-i18next";
+import { keyboardGeometry, midiToName } from "@/lib/music";
 import { computerKeyFor } from "@/lib/computer-keys";
 import { getEngine } from "@/lib/engine";
 
@@ -33,6 +34,7 @@ export function Keyboard({
   className = "",
 }: Props) {
   const uid = useId().replace(/:/g, "");
+  const { t } = useTranslation();
   const geometry = keyboardGeometry(low, high);
   const activeSet = new Set(active);
   const whiteH = 300;
@@ -51,7 +53,7 @@ export function Keyboard({
         style={{ maxWidth: geometry.whiteCount * keyWidth }}
         className="mx-auto block h-auto w-full select-none"
         role="group"
-        aria-label="Piano keyboard"
+        aria-label={t("keyboard.aria")}
       >
         <defs>
           <linearGradient id={`${uid}-white`} x1="0" y1="0" x2="0" y2="1">
@@ -210,8 +212,7 @@ export function Keyboard({
           })}
       </svg>
       <span className="sr-only">
-        Keyboard from {midiToName(low)} to {midiToName(high)}
-        {isBlackKey(low) ? `, starting in octave ${octaveOf(low)}` : ""}
+        {t("keyboard.range", { low: midiToName(low), high: midiToName(high) })}
       </span>
     </div>
   );

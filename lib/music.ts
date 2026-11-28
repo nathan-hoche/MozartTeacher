@@ -138,17 +138,6 @@ export function snapToWhiteRange(low: number, high: number, min = 21, max = 108)
   return { low: lo, high: hi };
 }
 
-/** Semitone distance as a human sentence, used for feedback. */
-export function describeDistance(from: number, to: number): string {
-  const diff = to - from;
-  if (diff === 0) return "the same note";
-  const steps = Math.abs(diff);
-  const direction = diff > 0 ? "higher" : "lower";
-  if (steps === 12) return `an octave ${direction}`;
-  if (steps === 1) return `one key ${direction}`;
-  return `${steps} keys ${direction}`;
-}
-
 export const SOLFEGE: Record<string, string> = {
   C: "do",
   D: "re",

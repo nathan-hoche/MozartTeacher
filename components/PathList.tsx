@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { LESSONS, LEVEL_TITLES } from "@/lib/curriculum";
+import { useTranslation } from "react-i18next";
+import { LESSONS } from "@/lib/curriculum";
+import { useLocale } from "@/lib/i18n/client";
+import { pick } from "@/lib/i18n/config";
 import { useProgress } from "@/lib/progress";
 
 export function Check({ className = "" }: { className?: string }) {
@@ -23,6 +26,8 @@ const LEVELS = [1, 2, 3] as const;
 
 export function PathList({ showHeader = true }: { showHeader?: boolean }) {
   const progress = useProgress();
+  const { t } = useTranslation();
+  const locale = useLocale();
   const completed = LESSONS.filter((lesson) => progress.lessons[lesson.slug]?.completed).length;
 
   return (
@@ -30,13 +35,11 @@ export function PathList({ showHeader = true }: { showHeader?: boolean }) {
       {showHeader ? (
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="display text-3xl text-ivory">The path</h2>
-            <p className="mt-1 text-sm text-muted">
-              Short, sequential, and built to be played — not just read.
-            </p>
+            <h2 className="display text-3xl text-ivory">{t("path.title")}</h2>
+            <p className="mt-1 text-sm text-muted">{t("path.subtitle")}</p>
           </div>
           <span className="chip">
-            {completed} / {LESSONS.length} complete
+            {t("path.complete", { completed, total: LESSONS.length })}
           </span>
         </div>
       ) : null}
@@ -44,14 +47,20 @@ export function PathList({ showHeader = true }: { showHeader?: boolean }) {
       <div className="space-y-10">
         {LEVELS.map((level) => {
           const lessons = LESSONS.filter((lesson) => lesson.level === level);
+          const levelName =
+            level === 1
+              ? t("path.levelFoundation")
+              : level === 2
+                ? t("path.levelReading")
+                : t("path.levelPlaying");
           return (
             <div key={level}>
               <div className="mb-2 flex items-center gap-3 px-1">
                 <span className="text-[11px] uppercase tracking-[0.18em] text-brass">
-                  {level === 1 ? "Foundation" : level === 2 ? "Reading" : "Playing"}
+                  {levelName}
                 </span>
                 <span className="h-px flex-1 bg-line" />
-                <span className="text-[11px] text-muted">{LEVEL_TITLES[level]}</span>
+                <span className="text-[11px] text-muted">{t(`path.levelTitle${level}`)}</span>
               </div>
               <div className="divide-y divide-line/60">
                 {lessons.map((lesson) => {
@@ -69,22 +78,26 @@ export function PathList({ showHeader = true }: { showHeader?: boolean }) {
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <h3 className="text-[15px] text-ivory sm:truncate">{lesson.title}</h3>
+                          <h3 className="text-[15px] text-ivory sm:truncate">
+                            {pick(lesson.title, locale)}
+                          </h3>
                           {done ? <Check className="h-4 w-4 shrink-0 text-sage" /> : null}
                         </div>
                         <p className="mt-0.5 line-clamp-2 text-sm text-muted sm:truncate">
-                          {lesson.summary}
+                          {pick(lesson.summary, locale)}
                         </p>
                       </div>
                       {best > 0 ? (
                         <span className="hidden shrink-0 font-mono text-[11px] text-muted sm:block">
-                          best {Math.round(best * 100)}%
+                          {t("path.best", { percent: Math.round(best * 100) })}
                         </span>
                       ) : null}
                       <span className="hidden shrink-0 text-xs text-muted sm:block">
-                        {lesson.drill ? "drill" : "reading"}
+                        {lesson.drill ? t("path.drill") : t("path.readingOnly")}
                       </span>
-                      <span className="shrink-0 text-xs text-muted">{lesson.minutes} min</span>
+                      <span className="shrink-0 text-xs text-muted">
+                        {t("common.minutes", { count: lesson.minutes })}
+                      </span>
                       <span className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5">
                         →
                       </span>

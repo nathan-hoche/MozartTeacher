@@ -30,6 +30,7 @@ First load fetches a recorded grand piano (Salamander samples from `tonejs.githu
 | --- | --- |
 | App | Next.js 16 (App Router, Cache Components), React 19, TypeScript |
 | Styling | Tailwind CSS v4 |
+| Languages | [`i18next`](https://www.i18next.com/) + `react-i18next` (FR/EN) |
 | Pitch detection | [`pitchy`](https://github.com/ianprime0509/pitchy) — McLeod Pitch Method, ~45 analyses/sec |
 | Audio + metronome | [`tone`](https://tonejs.github.io/) |
 | Notation | [`vexflow`](https://www.vexflow.com/) (Bravura font bundled) |
@@ -45,9 +46,15 @@ lib/
   engine.ts        singleton audio engine: Tone sampler, metronome, mic + pitchy,
                    and the frame→note-onset tracker
   music.ts         note math: midi ↔ name ↔ frequency ↔ VexFlow key, keyboard geometry
-  curriculum.ts    lesson + piece content (data, no UI)
+  curriculum.ts    lesson + piece content, bilingual (Localized = { fr, en })
   progress.ts      localStorage store (useSyncExternalStore), adaptive note picking
   hooks.ts         useEngineState / useLivePitch / useNoteListener / useComputerKeyboard
+  i18n/
+    config.ts      locales, cookie name, Localized type, pick()
+    messages/      UI catalogs (fr is the source of truth, en is type-checked)
+    instances.ts   one immutable i18n instance per language
+    server.ts      reads the locale cookie in server components
+    format.ts      localized sentences (e.g. interval feedback)
 components/
   Keyboard.tsx     SVG piano, clickable, shows live notes and computer-key hints
   Staff.tsx        VexFlow staff rendering (responsive, systems, highlights, labels)
@@ -64,6 +71,23 @@ stream or rebuild the AudioContext.
 No mic? The on-screen keys are clickable, and the computer keyboard maps
 `A S D F G H J K` to C4–C5 (`W E T Y U` for black keys). The input layer is shaped so a
 MIDI provider can be added later without touching the drills.
+
+## Languages
+
+The app is **French by default**, with English available from the FR/EN switch in the nav.
+
+- UI strings live in `lib/i18n/messages/fr.ts` and `en.ts`. `en` is typed as `typeof fr`, so a
+  missing translation is a build error.
+- Lesson and piece copy lives next to its structure in `lib/curriculum.ts` as `{ fr, en }`
+  pairs; content and layout stay together and can't drift apart.
+- The choice is stored in a `mozart_locale` cookie and read on the server, so the HTML is
+  rendered in the right language (no flash, no hydration mismatch). That makes pages render
+  per request — fine for a local practice app, and the reason `cacheComponents` is off.
+- Each language gets its own immutable i18next instance (`i18nFor(locale)`), which keeps
+  concurrent server renders from leaking a language into each other.
+
+To add a language: extend `LOCALES` in `lib/i18n/config.ts`, add the catalog (TypeScript will
+list every missing key), and add the strings to `curriculum.ts`.
 
 ## Known limits
 

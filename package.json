@@ -9,10 +9,12 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "i18next": "^27.2.10",
     "next": "16.4.6",
     "pitchy": "^4.1.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-i18next": "^18.0.3",
     "tone": "^15.1.22",
     "vexflow": "^5.11.0"
   },

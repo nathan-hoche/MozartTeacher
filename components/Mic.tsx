@@ -1,24 +1,27 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import { prettyNote } from "@/lib/music";
 import { getEngine } from "@/lib/engine";
 import { useEngineState, useLevel, useLivePitch } from "@/lib/hooks";
+import { micErrorText } from "@/lib/i18n/errors";
 
 export function MicMeter({ className = "" }: { className?: string }) {
   const { mic } = useEngineState();
   const level = useLevel();
   const frame = useLivePitch(60);
+  const { t } = useTranslation();
   const live = mic === "on";
 
   return (
     <div className={className}>
       <div className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-muted">
-        <span>Microphone</span>
+        <span>{t("mic.title")}</span>
         <span className="flex items-center gap-1.5">
           <span
             className={`h-1.5 w-1.5 rounded-full ${live ? "bg-sage live-dot" : "bg-line-strong"}`}
           />
-          {live ? "live" : "off"}
+          {live ? t("mic.live") : t("mic.off")}
         </span>
       </div>
 
@@ -37,10 +40,13 @@ export function MicMeter({ className = "" }: { className?: string }) {
         </span>
         <span className="text-xs text-muted">
           {frame
-            ? `${Math.round(frame.freq)} Hz · ${Math.round(frame.clarity * 100)}% clear`
+            ? t("mic.clarity", {
+                hz: Math.round(frame.freq),
+                percent: Math.round(frame.clarity * 100),
+              })
             : live
-              ? "waiting for a note"
-              : "not listening"}
+              ? t("mic.waiting")
+              : t("mic.notListening")}
         </span>
       </div>
     </div>
@@ -48,16 +54,19 @@ export function MicMeter({ className = "" }: { className?: string }) {
 }
 
 export function EnableMic({ compact = false }: { compact?: boolean }) {
-  const { mic, error } = useEngineState();
+  const { mic, errorCode } = useEngineState();
+  const { t } = useTranslation();
 
   if (mic === "on") {
     return (
       <span className="chip text-sage">
         <span className="h-1.5 w-1.5 rounded-full bg-sage live-dot" />
-        Listening
+        {t("mic.listening")}
       </span>
     );
   }
+
+  const error = micErrorText(errorCode, t);
 
   return (
     <div className={compact ? "flex items-center gap-3" : "space-y-2"}>
@@ -67,14 +76,11 @@ export function EnableMic({ compact = false }: { compact?: boolean }) {
         onClick={() => void getEngine().startMic()}
         disabled={mic === "starting"}
       >
-        {mic === "starting" ? "Opening microphone…" : "Let the app hear your piano"}
+        {mic === "starting" ? t("mic.opening") : t("mic.enable")}
       </button>
       {error ? <p className="max-w-sm text-xs text-rose">{error}</p> : null}
       {!compact && !error ? (
-        <p className="max-w-sm text-xs leading-relaxed text-muted">
-          Allow microphone access when your browser asks. Nothing is recorded or uploaded — the
-          audio is analysed in this tab and thrown away.
-        </p>
+        <p className="max-w-sm text-xs leading-relaxed text-muted">{t("mic.privacy")}</p>
       ) : null}
     </div>
   );

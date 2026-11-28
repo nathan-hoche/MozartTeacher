@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LessonView } from "@/components/LessonView";
-import { LESSONS, lessonBySlug } from "@/lib/curriculum";
-
-// Dynamic route: the shell can't be prerendered per-slug until params resolve.
-export const instant = false;
-
-export function generateStaticParams() {
-  return LESSONS.map((lesson) => ({ slug: lesson.slug }));
-}
+import { lessonBySlug } from "@/lib/curriculum";
+import { pick } from "@/lib/i18n/config";
+import { getLocale } from "@/lib/i18n/server";
 
 export async function generateMetadata({
   params,
@@ -17,8 +12,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const lesson = lessonBySlug(slug);
-  if (!lesson) return { title: "Lesson — Mozart Teacher" };
-  return { title: `${lesson.title} — Mozart Teacher`, description: lesson.summary };
+  if (!lesson) return { title: "Mozart Teacher" };
+  const locale = await getLocale();
+  return {
+    title: `${pick(lesson.title, locale)} — Mozart Teacher`,
+    description: pick(lesson.summary, locale),
+  };
 }
 
 export default async function LessonPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -27,3 +26,4 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
   if (!lesson) notFound();
   return <LessonView lesson={lesson} />;
 }
+

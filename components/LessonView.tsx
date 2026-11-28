@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
 import { Keyboard } from "@/components/Keyboard";
 import { Staff } from "@/components/Staff";
 import { Metronome } from "@/components/Metronome";
@@ -9,16 +10,20 @@ import { PlayAlong } from "@/components/PlayAlong";
 import { ReadingDrill } from "@/components/ReadingDrill";
 import { Check } from "@/components/PathList";
 import { LESSONS, pieceBySlug, type Block, type Lesson } from "@/lib/curriculum";
+import { useLocale } from "@/lib/i18n/client";
+import { pick } from "@/lib/i18n/config";
 import { markLessonComplete, useProgress } from "@/lib/progress";
 import { snapToWhiteRange } from "@/lib/music";
 
 function Quiz({ block }: { block: Extract<Block, { kind: "quiz" }> }) {
   const [picked, setPicked] = useState<number | null>(null);
   const answered = picked !== null;
+  const { t } = useTranslation();
+  const locale = useLocale();
 
   return (
     <div className="rounded-xl border border-line bg-ink-2 p-5">
-      <p className="text-sm text-ivory">{block.question}</p>
+      <p className="text-sm text-ivory">{pick(block.question, locale)}</p>
       <div className="mt-3 grid gap-2">
         {block.options.map((option, index) => {
           const correct = index === block.answer;
@@ -28,26 +33,26 @@ function Quiz({ block }: { block: Extract<Block, { kind: "quiz" }> }) {
           else if (answered && chosen) tone = "border-rose/60 bg-rose/5 text-rose";
           return (
             <button
-              key={option}
+              key={pick(option, locale)}
               type="button"
               disabled={answered}
               onClick={() => setPicked(index)}
               className={`rounded-lg border px-4 py-2.5 text-left text-sm transition-colors ${tone}`}
             >
-              {option}
+              {pick(option, locale)}
             </button>
           );
         })}
       </div>
       {answered ? (
         <>
-          <p className="mt-3 text-xs leading-relaxed text-muted">{block.explain}</p>
+          <p className="mt-3 text-xs leading-relaxed text-muted">{pick(block.explain, locale)}</p>
           <button
             type="button"
             className="mt-2 text-xs text-brass hover:underline"
             onClick={() => setPicked(null)}
           >
-            Try again
+            {t("lessonUI.tryAgain")}
           </button>
         </>
       ) : null}
@@ -57,6 +62,8 @@ function Quiz({ block }: { block: Extract<Block, { kind: "quiz" }> }) {
 
 export function LessonView({ lesson }: { lesson: Lesson }) {
   const progress = useProgress();
+  const { t } = useTranslation();
+  const locale = useLocale();
   const index = LESSONS.findIndex((item) => item.slug === lesson.slug);
   const prev = index > 0 ? LESSONS[index - 1] : null;
   const next = index < LESSONS.length - 1 ? LESSONS[index + 1] : null;
@@ -67,26 +74,32 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
     <div className="space-y-12">
       <header className="mx-auto max-w-3xl">
         <Link href="/learn" className="text-xs text-muted transition-colors hover:text-ivory">
-          ← All lessons
+          {t("lessonUI.back")}
         </Link>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <span className="text-[11px] uppercase tracking-[0.18em] text-brass">
-            Lesson {String(index + 1).padStart(2, "0")}
+            {t("common.lessonNumber", { number: String(index + 1).padStart(2, "0") })}
           </span>
           <span className="text-line-strong">·</span>
-          <span className="text-[11px] text-muted">Level {lesson.level}</span>
+          <span className="text-[11px] text-muted">{t("common.level", { level: lesson.level })}</span>
           <span className="text-line-strong">·</span>
-          <span className="text-[11px] text-muted">{lesson.minutes} min</span>
+          <span className="text-[11px] text-muted">
+            {t("common.minutes", { count: lesson.minutes })}
+          </span>
           {done ? (
             <span className="chip ml-1 border-sage/40 text-sage">
-              <Check className="h-3 w-3" /> complete
+              <Check className="h-3 w-3" /> {t("lessonUI.complete")}
             </span>
           ) : best > 0 ? (
-            <span className="chip ml-1">best {Math.round(best * 100)}%</span>
+            <span className="chip ml-1">
+              {t("lessonUI.best", { percent: Math.round(best * 100) })}
+            </span>
           ) : null}
         </div>
-        <h1 className="display mt-3 text-[clamp(2.2rem,5vw,3.4rem)] text-ivory">{lesson.title}</h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted">{lesson.summary}</p>
+        <h1 className="display mt-3 text-[clamp(2.2rem,5vw,3.4rem)] text-ivory">
+          {pick(lesson.title, locale)}
+        </h1>
+        <p className="mt-3 text-sm leading-relaxed text-muted">{pick(lesson.summary, locale)}</p>
       </header>
 
       <div className="mx-auto max-w-3xl space-y-6">
@@ -100,19 +113,24 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             case "p":
               return (
                 <p key={key} className="text-[15px] leading-[1.8] text-[#cfd3d8]">
-                  {block.text}
+                  {pick(block.text, locale)}
                 </p>
               );
             case "h":
               return (
                 <h2 key={key} className="display pt-2 text-2xl text-ivory">
-                  {block.text}
+                  {pick(block.text, locale)}
                 </h2>
               );
             case "staff":
               return (
                 <div key={key} className="card p-4 sm:p-5">
-                  <Staff notes={block.notes} clef={block.clef} names={block.names} caption={block.caption} />
+                  <Staff
+                    notes={block.notes}
+                    clef={block.clef}
+                    names={block.names}
+                    caption={block.caption ? pick(block.caption, locale) : undefined}
+                  />
                 </div>
               );
             case "keyboard": {
@@ -131,19 +149,22 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                     keyWidth={64}
                   />
                   {block.caption ? (
-                    <p className="mt-3 text-center text-xs text-muted">{block.caption}</p>
+                    <p className="mt-3 text-center text-xs text-muted">
+                      {pick(block.caption, locale)}
+                    </p>
                   ) : null}
                 </div>
               );
             }
             case "tip":
               return (
-                <aside
-                  key={key}
-                  className="rounded-xl border border-brass/25 bg-brass/[0.04] p-5"
-                >
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-brass">{block.title}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-[#d8d2c6]">{block.text}</p>
+                <aside key={key} className="rounded-xl border border-brass/25 bg-brass/[0.04] p-5">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-brass">
+                    {pick(block.title, locale)}
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-[#d8d2c6]">
+                    {pick(block.text, locale)}
+                  </p>
                 </aside>
               );
             case "quiz":
@@ -164,28 +185,28 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         <section className="space-y-4 border-t border-line pt-10">
           <div className="mx-auto flex max-w-3xl items-baseline justify-between gap-3">
             <div>
-              <h2 className="display text-2xl text-ivory">Now play it</h2>
-              <p className="mt-1 text-sm text-muted">
-                Your turn at the keys. This is what makes it stick.
-              </p>
+              <h2 className="display text-2xl text-ivory">{t("lessonUI.nowPlay")}</h2>
+              <p className="mt-1 text-sm text-muted">{t("lessonUI.nowPlayText")}</p>
             </div>
-            <span className="chip shrink-0">{lesson.drill.length} notes</span>
+            <span className="chip shrink-0">
+              {t("common.noteCount", { count: lesson.drill.length })}
+            </span>
           </div>
           <ReadingDrill
             config={lesson.drill}
             sessionId={lesson.slug}
             nextHref={next ? `/learn/${next.slug}` : undefined}
-            nextLabel={next ? `Next: ${next.title}` : undefined}
+            nextLabel={
+              next ? t("lessonUI.nextLabel", { title: pick(next.title, locale) }) : undefined
+            }
           />
         </section>
       ) : (
         <section className="mx-auto max-w-3xl border-t border-line pt-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm text-ivory">Finished reading?</h2>
-              <p className="mt-1 text-xs text-muted">
-                No drill in this lesson — mark it complete when the ideas feel clear.
-              </p>
+              <h2 className="text-sm text-ivory">{t("lessonUI.finished")}</h2>
+              <p className="mt-1 text-xs text-muted">{t("lessonUI.finishedText")}</p>
             </div>
             <button
               type="button"
@@ -193,7 +214,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               onClick={() => markLessonComplete(lesson.slug)}
               disabled={done}
             >
-              {done ? "Completed ✓" : "Mark as complete"}
+              {done ? t("lessonUI.completed") : t("lessonUI.markComplete")}
             </button>
           </div>
         </section>
@@ -205,9 +226,11 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             href={`/learn/${prev.slug}`}
             className="card group p-4 transition-colors hover:border-line-strong"
           >
-            <span className="text-[11px] uppercase tracking-[0.14em] text-muted">Previous</span>
+            <span className="text-[11px] uppercase tracking-[0.14em] text-muted">
+              {t("lessonUI.previous")}
+            </span>
             <span className="mt-1 block text-sm text-ivory transition-colors group-hover:text-brass">
-              ← {prev.title}
+              ← {pick(prev.title, locale)}
             </span>
           </Link>
         ) : (
@@ -218,16 +241,20 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             href={`/learn/${next.slug}`}
             className="card group p-4 text-right transition-colors hover:border-line-strong"
           >
-            <span className="text-[11px] uppercase tracking-[0.14em] text-muted">Next</span>
+            <span className="text-[11px] uppercase tracking-[0.14em] text-muted">
+              {t("lessonUI.next")}
+            </span>
             <span className="mt-1 block text-sm text-ivory transition-colors group-hover:text-brass">
-              {next.title} →
+              {pick(next.title, locale)} →
             </span>
           </Link>
         ) : (
           <Link href="/play" className="card group p-4 text-right hover:border-line-strong">
-            <span className="text-[11px] uppercase tracking-[0.14em] text-muted">Keep going</span>
+            <span className="text-[11px] uppercase tracking-[0.14em] text-muted">
+              {t("lessonUI.keepGoing")}
+            </span>
             <span className="mt-1 block text-sm text-ivory group-hover:text-brass">
-              Play a full piece →
+              {t("lessonUI.playFull")}
             </span>
           </Link>
         )}

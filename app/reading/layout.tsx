@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { fr } from "@/lib/i18n/messages/fr";
+import { en } from "@/lib/i18n/messages/en";
+import { getLocale } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Read notes — Mozart Teacher",
-  description:
-    "A sight-reading drill that listens to your piano: notes appear on the staff, you play them, and the app tracks accuracy and reaction time per note.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const messages = locale === "en" ? en : fr;
+  return { title: messages.meta.reading, description: messages.reading.intro };
+}
 
-export default function ReadingLayout({ children }: { children: React.ReactNode }) {
+export default function Layout({ children }: { children: React.ReactNode }) {
   return children;
 }

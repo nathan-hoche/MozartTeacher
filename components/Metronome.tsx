@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { getEngine } from "@/lib/engine";
 
 export function Metronome({ initialBpm = 80 }: { initialBpm?: number }) {
+  const { t } = useTranslation();
   const [bpm, setBpm] = useState(initialBpm);
   const [playing, setPlaying] = useState(false);
   const [beat, setBeat] = useState(-1);
@@ -31,7 +33,7 @@ export function Metronome({ initialBpm = 80 }: { initialBpm?: number }) {
               setBeat(-1);
             }}
           >
-            {playing ? "Stop" : "Start metronome"}
+            {playing ? t("metronome.stop") : t("metronome.start")}
           </button>
           <div className="flex items-center gap-1.5" aria-hidden="true">
             {[0, 1, 2, 3].map((index) => (
@@ -57,14 +59,14 @@ export function Metronome({ initialBpm = 80 }: { initialBpm?: number }) {
             value={bpm}
             onChange={(event) => setBpm(Number(event.target.value))}
             className="h-1 min-w-32 flex-1 cursor-pointer appearance-none rounded-full bg-line-strong accent-[#e6b566]"
-            aria-label="Tempo in beats per minute"
+            aria-label={t("metronome.tempo")}
           />
-          <span className="w-20 text-right font-mono text-sm text-ivory">{bpm} bpm</span>
+          <span className="w-20 text-right font-mono text-sm text-ivory">
+            {t("metronome.bpm", { bpm })}
+          </span>
         </div>
       </div>
-      <p className="mt-3 text-xs text-muted">
-        Four beats per bar, accent on beat one. Count out loud: 1 – 2 – 3 – 4.
-      </p>
+      <p className="mt-3 text-xs text-muted">{t("metronome.hint")}</p>
     </div>
   );
 }

@@ -2,12 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
 import { Keyboard } from "@/components/Keyboard";
 import { Staff } from "@/components/Staff";
 import { MicMeter, EnableMic } from "@/components/Mic";
 import { getEngine } from "@/lib/engine";
 import { useComputerKeyboard, useEngineState, useNoteListener } from "@/lib/hooks";
-import { describeDistance, midiToName, pitchClass, prettyNote, snapToWhiteRange } from "@/lib/music";
+import { midiToName, pitchClass, prettyNote, snapToWhiteRange } from "@/lib/music";
+import { distanceText } from "@/lib/i18n/format";
+import { useLocale } from "@/lib/i18n/client";
+import { pick } from "@/lib/i18n/config";
 import type { DrillConfig } from "@/lib/curriculum";
 import { getProgress, pickNote, recordAnswer, recordSession, useProgress } from "@/lib/progress";
 
@@ -49,6 +53,8 @@ function rangeFor(pool: number[]) {
 export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) {
   const { mic } = useEngineState();
   const progress = useProgress();
+  const { t } = useTranslation();
+  const locale = useLocale();
   const [phase, setPhase] = useState<"ready" | "playing" | "done">("ready");
   const [queue, setQueue] = useState<number[]>([]);
   const [index, setIndex] = useState(0);
@@ -113,7 +119,7 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
         recordAnswer(target, true, elapsed);
         setStatus("correct");
         setWrongPick(null);
-        setFeedback(`Yes — ${prettyNote(target)}`);
+        setFeedback(t("drill.correct", { note: prettyNote(target) }));
         setStats((prev) => {
           const streak = prev.streak + 1;
           return {
@@ -130,9 +136,12 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
         recordAnswer(target, false);
         setStatus("wrong");
         setWrongPick(midi);
-        const relation = describeDistance(midi, target);
         setFeedback(
-          `You played ${prettyNote(midi)}. The answer is ${prettyNote(target)} — ${relation}.`,
+          t("drill.wrong", {
+            played: prettyNote(midi),
+            target: prettyNote(target),
+            distance: distanceText(midi, target, t),
+          }),
         );
         setStats((prev) => ({
           ...prev,
@@ -143,7 +152,7 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [phase, target, status, config.matchOctave, index],
+    [phase, target, status, config.matchOctave, index, t],
   );
 
   useNoteListener((event) => answer(event.midi));
@@ -157,44 +166,44 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
     stats.times.length > 0
       ? stats.times.reduce((sum, value) => sum + value, 0) / stats.times.length / 1000
       : 0;
+  const avgLabel = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(avgTime);
 
   // ------------------------------------------------------------- ready
   if (phase === "ready") {
     return (
       <div className="card mx-auto max-w-2xl p-8">
         <p className="text-[11px] uppercase tracking-[0.18em] text-brass">
-          {config.mode === "staff" ? "Sight-reading drill" : "Find the note"}
+          {config.mode === "staff" ? t("drill.sightReading") : t("drill.findNote")}
         </p>
-        <h2 className="display mt-3 text-3xl text-ivory">{config.prompt ?? "Ready?"}</h2>
+        <h2 className="display mt-3 text-3xl text-ivory">
+          {config.prompt ? pick(config.prompt, locale) : t("drill.ready")}
+        </h2>
         <ul className="mt-6 space-y-3 text-sm leading-relaxed text-muted">
           <li className="flex gap-3">
             <span className="text-brass">01</span>
-            {config.mode === "staff"
-              ? "A note appears on the staff. Work out its name, then play it on your piano."
-              : `A note name appears. Find and play that key on your piano.`}
+            {config.mode === "staff" ? t("drill.step1Staff") : t("drill.step1Play")}
           </li>
           <li className="flex gap-3">
             <span className="text-brass">02</span>
-            The app listens through your microphone and tells you what it heard. Wrong notes are
-            fine — they&apos;re how the app learns what to drill next.
+            {t("drill.step2")}
           </li>
           <li className="flex gap-3">
             <span className="text-brass">03</span>
-            {config.length} notes per round. You can stop anytime; progress is saved in this browser.
+            {t("drill.step3", { count: config.length })}
           </li>
         </ul>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <button type="button" className="btn btn-primary" onClick={start}>
-            Start {config.length} notes
+            {t("drill.start", { count: config.length })}
           </button>
-          {mic !== "on" ? <EnableMic compact /> : <span className="chip text-sage">Listening</span>}
+          {mic !== "on" ? (
+            <EnableMic compact />
+          ) : (
+            <span className="chip text-sage">{t("mic.listening")}</span>
+          )}
         </div>
         {mic !== "on" ? (
-          <p className="mt-4 text-xs leading-relaxed text-muted">
-            Without a microphone you can answer by clicking the on-screen keys, or with{" "}
-            <span className="kbd">A</span> <span className="kbd">S</span> <span className="kbd">D</span>{" "}
-            <span className="kbd">F</span> <span className="kbd">G</span> on your computer keyboard.
-          </p>
+          <p className="mt-4 text-xs leading-relaxed text-muted">{t("drill.micOffHint")}</p>
         ) : null}
       </div>
     );
@@ -205,15 +214,21 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
     const weak = stats.misses.length > 0 ? stats.misses[stats.misses.length - 1] : null;
     return (
       <div className="card rise mx-auto max-w-2xl p-8">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-brass">Round complete</p>
+        <p className="text-[11px] uppercase tracking-[0.18em] text-brass">
+          {t("drill.roundComplete")}
+        </p>
         <h2 className="display mt-3 text-4xl text-ivory">
-          {accuracy >= 90 ? "That was clean." : accuracy >= 70 ? "Solid work." : "Good — wrong notes teach more."}
+          {accuracy >= 90
+            ? t("drill.resultClean")
+            : accuracy >= 70
+              ? t("drill.resultSolid")
+              : t("drill.resultLearning")}
         </h2>
         <div className="mt-8 grid grid-cols-3 gap-4">
           {[
-            { label: "Accuracy", value: `${accuracy}%` },
-            { label: "Best streak", value: stats.bestStreak },
-            { label: "Avg. answer", value: `${avgTime.toFixed(1)}s` },
+            { label: t("drill.accuracy"), value: `${accuracy}%` },
+            { label: t("drill.bestStreak"), value: stats.bestStreak },
+            { label: t("drill.avgAnswer"), value: t("drill.seconds", { value: avgLabel }) },
           ].map((stat) => (
             <div key={stat.label} className="rounded-lg border border-line bg-ink-2 p-4">
               <div className="display text-2xl text-ivory">{stat.value}</div>
@@ -225,17 +240,16 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
         </div>
         {weak !== null ? (
           <p className="mt-5 text-sm text-muted">
-            Weakest note this round: <span className="text-ivory">{prettyNote(weak)}</span>. It has
-            been weighted into your next round.
+            {t("drill.weakest", { note: prettyNote(weak) })}
           </p>
         ) : null}
         <div className="mt-8 flex flex-wrap gap-3">
           <button type="button" className="btn btn-primary" onClick={start}>
-            Again
+            {t("drill.again")}
           </button>
           {nextHref ? (
             <Link href={nextHref} className="btn btn-ghost">
-              {nextLabel ?? "Next lesson"} →
+              {nextLabel ?? t("lessonUI.next")} →
             </Link>
           ) : null}
         </div>
@@ -268,7 +282,7 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
               setPhase("done");
             }}
           >
-            Finish
+            {t("common.finish")}
           </button>
         </div>
 
@@ -277,16 +291,16 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
             <span className="text-[11px] uppercase tracking-[0.16em] text-muted">
               {config.mode === "staff"
                 ? config.clef === "treble"
-                  ? "Treble clef"
-                  : "Bass clef"
-                : "Play this note"}
+                  ? t("drill.trebleClef")
+                  : t("drill.bassClef")
+                : t("drill.playThisNote")}
             </span>
             <button
               type="button"
               className="btn btn-quiet px-2 py-1 text-xs"
               onClick={() => target !== undefined && getEngine().noteOn(target, 1.4)}
             >
-              ♪ Hear it
+              {t("common.hearIt")}
             </button>
           </div>
 
@@ -303,24 +317,18 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
               <span className="display text-6xl text-brass sm:text-7xl">
                 {target !== undefined ? prettyNote(target) : "—"}
               </span>
-              <span className="text-xs text-muted">Play this key on your piano</span>
+              <span className="text-xs text-muted">{t("drill.playThisNote")}</span>
             </div>
           )}
 
           <div className="mt-4 min-h-[52px] text-center" aria-live="polite">
             {feedback ? (
-              <p
-                className={`rise text-sm ${
-                  status === "correct" ? "text-sage" : "text-rose"
-                }`}
-              >
+              <p className={`rise text-sm ${status === "correct" ? "text-sage" : "text-rose"}`}>
                 {feedback}
               </p>
             ) : (
               <p className="text-sm text-muted">
-                {config.mode === "staff"
-                  ? "Which note is this? Play it."
-                  : "Find it by name — the hint below can help."}
+                {config.mode === "staff" ? t("drill.whichNote") : t("drill.findByName")}
               </p>
             )}
           </div>
@@ -331,7 +339,7 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
               className="btn btn-ghost px-3 py-1.5 text-xs"
               onClick={() => setRevealed((value) => !value)}
             >
-              {revealed ? "Hide key" : "Show me the key"}
+              {revealed ? t("common.hideKey") : t("common.showKey")}
             </button>
             <button
               type="button"
@@ -342,25 +350,23 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
                 else showPrompt(index + 1);
               }}
             >
-              Skip
+              {t("common.skip")}
             </button>
           </div>
         </div>
 
         <div className="card mx-auto w-full max-w-3xl p-4 sm:p-5">
           <div className="mb-2 flex items-center justify-between text-xs text-muted">
-            <span>
-              {mic === "on"
-                ? "Play your piano — listening"
-                : "Microphone off — click a key or use A–K on your keyboard"}
+            <span>{mic === "on" ? t("drill.playPiano") : t("drill.micOffBar")}</span>
+            <span className="hidden sm:inline">
+              {config.matchOctave ? t("common.exactOctave") : t("common.anyOctave")}
             </span>
-            <span className="hidden sm:inline">{config.matchOctave ? "exact octave" : "any octave"}</span>
           </div>
           <Keyboard
             low={low}
             high={high}
             active={wrongPick !== null ? [wrongPick] : []}
-            target={revealed ? target ?? null : null}
+            target={revealed ? (target ?? null) : null}
             labels="c"
             keyHints={mic !== "on"}
             keyWidth={70}
@@ -374,19 +380,27 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <div className="display text-2xl tabular-nums text-ivory">{stats.streak}</div>
-              <div className="text-[11px] uppercase tracking-[0.12em] text-muted">Streak</div>
+              <div className="text-[11px] uppercase tracking-[0.12em] text-muted">
+                {t("drill.streak")}
+              </div>
             </div>
             <div>
               <div className="display text-2xl tabular-nums text-ivory">{accuracy}%</div>
-              <div className="text-[11px] uppercase tracking-[0.12em] text-muted">Accuracy</div>
+              <div className="text-[11px] uppercase tracking-[0.12em] text-muted">
+                {t("drill.accuracy")}
+              </div>
             </div>
             <div>
               <div className="display text-2xl tabular-nums text-ivory">{answered}</div>
-              <div className="text-[11px] uppercase tracking-[0.12em] text-muted">Answered</div>
+              <div className="text-[11px] uppercase tracking-[0.12em] text-muted">
+                {t("drill.answered")}
+              </div>
             </div>
             <div>
               <div className="display text-2xl tabular-nums text-ivory">{stats.bestStreak}</div>
-              <div className="text-[11px] uppercase tracking-[0.12em] text-muted">Best</div>
+              <div className="text-[11px] uppercase tracking-[0.12em] text-muted">
+                {t("drill.best")}
+              </div>
             </div>
           </div>
           <div className="border-t border-line pt-4">
@@ -400,22 +414,16 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
         </div>
 
         <div className="card p-5 text-xs leading-relaxed text-muted">
-          <p className="mb-2 text-[11px] uppercase tracking-[0.14em] text-brass">Reading tip</p>
-          {config.mode === "staff" ? (
-            <p>
-              Don&apos;t guess by shape. Anchor on a note you know — middle C, or the nearest line —
-              then count up one step for each line or space.
-            </p>
-          ) : (
-            <p>
-              Find a group of two black keys. C is the white key just to the left. Then walk up the
-              white keys: C, D, E, F, G, A, B.
-            </p>
-          )}
+          <p className="mb-2 text-[11px] uppercase tracking-[0.14em] text-brass">
+            {t("drill.readingTip")}
+          </p>
+          <p>{config.mode === "staff" ? t("drill.tipStaff") : t("drill.tipPlay")}</p>
         </div>
 
         <div className="card p-5">
-          <p className="mb-2 text-[11px] uppercase tracking-[0.14em] text-muted">Your notes</p>
+          <p className="mb-2 text-[11px] uppercase tracking-[0.14em] text-muted">
+            {t("drill.yourNotes")}
+          </p>
           <div className="flex flex-wrap gap-1.5">
             {config.pool.slice(0, 14).map((midi) => {
               const stat = progress.notes[String(midi)];
@@ -430,7 +438,7 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
                         ? "border-sage/40 text-sage"
                         : "border-rose/40 text-rose"
                   }`}
-                  title={acc === null ? "not practised" : `${Math.round(acc * 100)}% correct`}
+                  title={acc === null ? "—" : `${Math.round(acc * 100)}%`}
                 >
                   {midiToName(midi)}
                 </span>

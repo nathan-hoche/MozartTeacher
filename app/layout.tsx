@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { Nav } from "@/components/Nav";
+import { Footer } from "@/components/Footer";
+import { I18nProvider } from "@/components/I18nProvider";
+import { getLocale } from "@/lib/i18n/server";
+import { fr } from "@/lib/i18n/messages/fr";
+import { en } from "@/lib/i18n/messages/en";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -19,33 +24,28 @@ const instrument = Instrument_Serif({
   weight: "400",
 });
 
-export const metadata: Metadata = {
-  title: "Mozart Teacher — learn piano from zero",
-  description:
-    "Eight short lessons, a microphone-based note reader, and play-along pieces. Learn to read music and play it on your own piano.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const messages = locale === "en" ? en : fr;
+  return { title: messages.meta.home, description: messages.meta.description };
+}
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+
   return (
     <html
-      lang="en"
+      lang={locale}
       className={`${geistSans.variable} ${geistMono.variable} ${instrument.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <Nav />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-24 pt-10 sm:px-8">{children}</main>
-        <footer className="border-t border-line/60">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-5 py-8 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
-            <p>Audio is analysed in your browser. Nothing is recorded, stored, or uploaded.</p>
-            <p className="flex items-center gap-4">
-              <a href="/setup" className="hover:text-ivory">
-                Audio setup
-              </a>
-              <span className="text-line-strong">·</span>
-              <span>Made for practising at your own keys</span>
-            </p>
-          </div>
-        </footer>
+        <I18nProvider locale={locale}>
+          <Nav />
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-10 sm:px-8">
+            {children}
+          </main>
+          <Footer />
+        </I18nProvider>
       </body>
     </html>
   );

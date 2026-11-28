@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getEngine, type EngineState, type NoteEvent, type PitchFrame } from "./engine";
 import { COMPUTER_KEYS } from "./computer-keys";
 
-const SERVER_STATE: EngineState = { mic: "idle", piano: "idle", error: null, sampleRate: 0 };
+const SERVER_STATE: EngineState = { mic: "idle", piano: "idle", errorCode: null, sampleRate: 0 };
 
 export function useEngineState(): EngineState {
   const engine = getEngine();

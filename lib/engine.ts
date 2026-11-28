@@ -6,6 +6,7 @@ import { frequencyToMidi, midiToName } from "./music";
 
 export type MicState = "idle" | "starting" | "on" | "denied" | "error" | "unsupported";
 export type PianoState = "idle" | "loading" | "ready" | "fallback";
+export type MicErrorCode = "denied" | "notFound" | "generic" | "unsupported" | null;
 
 export type PitchFrame = {
   midi: number;
@@ -22,11 +23,11 @@ export type NoteEvent = PitchFrame & {
 export type EngineState = {
   mic: MicState;
   piano: PianoState;
-  error: string | null;
+  errorCode: MicErrorCode;
   sampleRate: number;
 };
 
-const INITIAL: EngineState = { mic: "idle", piano: "idle", error: null, sampleRate: 0 };
+const INITIAL: EngineState = { mic: "idle", piano: "idle", errorCode: null, sampleRate: 0 };
 
 const SALAMANDER = "https://tonejs.github.io/audio/salamander/";
 const SAMPLE_NOTES = [
@@ -219,11 +220,11 @@ class Engine {
   async startMic(): Promise<void> {
     if (this.state.mic === "on" || this.state.mic === "starting") return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      this.setState({ mic: "unsupported", error: "This browser can't access the microphone." });
+      this.setState({ mic: "unsupported", errorCode: "unsupported" });
       return;
     }
 
-    this.setState({ mic: "starting", error: null });
+    this.setState({ mic: "starting", errorCode: null });
     try {
       await this.unlock();
       const raw = Tone.getContext().rawContext as AudioContext;
@@ -262,13 +263,13 @@ class Engine {
       this.loop();
     } catch (error) {
       const name = (error as DOMException)?.name ?? "";
-      const message =
-        name === "NotAllowedError" || name === "SecurityError"
-          ? "Microphone permission was blocked. Allow it in the address bar, then try again."
-          : name === "NotFoundError"
-            ? "No microphone found. Check that one is connected."
-            : "Couldn't open the microphone. Close other apps using it and try again.";
-      this.setState({ mic: name === "NotAllowedError" ? "denied" : "error", error: message });
+      const denied = name === "NotAllowedError" || name === "SecurityError";
+      const errorCode: MicErrorCode = denied
+        ? "denied"
+        : name === "NotFoundError"
+          ? "notFound"
+          : "generic";
+      this.setState({ mic: denied ? "denied" : "error", errorCode });
     }
   }
 
@@ -281,7 +282,7 @@ class Engine {
     this.buffer = null;
     this.candidateMidi = -1;
     this.lastEmittedMidi = -1;
-    this.setState({ mic: "idle", error: null });
+    this.setState({ mic: "idle", errorCode: null });
   }
 
   private loop = () => {

@@ -1,17 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Keyboard } from "@/components/Keyboard";
 import { Staff } from "@/components/Staff";
 import { MicMeter, EnableMic } from "@/components/Mic";
 import { getEngine } from "@/lib/engine";
 import { useComputerKeyboard, useEngineState, useNoteListener } from "@/lib/hooks";
-import { describeDistance, midiToName, prettyNote, snapToWhiteRange } from "@/lib/music";
+import { midiToName, prettyNote, snapToWhiteRange } from "@/lib/music";
+import { distanceText } from "@/lib/i18n/format";
+import { useLocale } from "@/lib/i18n/client";
+import { pick } from "@/lib/i18n/config";
 import { recordAnswer, recordSession } from "@/lib/progress";
 import type { Piece } from "@/lib/curriculum";
 
+const SYSTEMS = 8;
+
 export function PlayAlong({ piece }: { piece: Piece }) {
   const { mic } = useEngineState();
+  const { t } = useTranslation();
+  const locale = useLocale();
   const [phase, setPhase] = useState<"ready" | "playing" | "done">("ready");
   const [index, setIndex] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -29,38 +37,10 @@ export function PlayAlong({ piece }: { piece: Piece }) {
 
   const midis = piece.notes.map((entry) => entry.midi);
 
-  // Long melodies get split into systems, like real sheet music — otherwise
-  // 18 notes are squeezed into a single unreadable row on a phone.
-  const SYSTEMS = 8;
   const systems: { start: number; midis: number[] }[] = [];
   for (let start = 0; start < midis.length; start += SYSTEMS) {
     systems.push({ start, midis: midis.slice(start, start + SYSTEMS) });
   }
-  const renderScore = (highlight?: number) => (
-    <div>
-      {systems.map((system, systemIndex) => (
-        <Staff
-          key={systemIndex}
-          notes={system.midis}
-          clef="treble"
-          height={125}
-          maxNoteWidth={95}
-          highlight={
-            highlight !== undefined &&
-            highlight >= system.start &&
-            highlight < system.start + system.midis.length
-              ? highlight - system.start
-              : undefined
-          }
-          names={
-            showNames
-              ? system.midis.map((midi) => midiToName(midi).replace(/\d/, ""))
-              : undefined
-          }
-        />
-      ))}
-    </div>
-  );
 
   const range = snapToWhiteRange(Math.min(...midis) - 2, Math.max(...midis) + 2);
 
@@ -105,7 +85,7 @@ export function PlayAlong({ piece }: { piece: Piece }) {
 
       if (midi === target.midi) {
         recordAnswer(target.midi, true);
-        setFeedback("Yes");
+        setFeedback(t("player.correct"));
         setWrong(null);
         advance();
       } else {
@@ -113,11 +93,15 @@ export function PlayAlong({ piece }: { piece: Piece }) {
         setErrors((value) => value + 1);
         setWrong(midi);
         setFeedback(
-          `Heard ${prettyNote(midi)} — the next note is ${prettyNote(target.midi)} (${describeDistance(midi, target.midi)}).`,
+          t("drill.wrong", {
+            played: prettyNote(midi),
+            target: prettyNote(target.midi),
+            distance: distanceText(midi, target.midi, t),
+          }),
         );
       }
     },
-    [phase, piece.notes, advance],
+    [phase, piece.notes, advance, t],
   );
 
   useNoteListener((event) => answer(event.midi));
@@ -145,24 +129,56 @@ export function PlayAlong({ piece }: { piece: Piece }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
+  const title = pick(piece.title, locale);
+
+  const renderScore = (highlight?: number) => (
+    <div>
+      {systems.map((system, systemIndex) => (
+        <Staff
+          key={systemIndex}
+          notes={system.midis}
+          clef="treble"
+          height={125}
+          maxNoteWidth={95}
+          highlight={
+            highlight !== undefined &&
+            highlight >= system.start &&
+            highlight < system.start + system.midis.length
+              ? highlight - system.start
+              : undefined
+          }
+          names={
+            showNames
+              ? system.midis.map((midi) => midiToName(midi).replace(/\d/, ""))
+              : undefined
+          }
+        />
+      ))}
+    </div>
+  );
+
   if (phase === "ready") {
     return (
       <div className="card p-7 sm:p-8">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-brass">{piece.composer}</p>
-        <h2 className="display mt-2 text-3xl text-ivory">{piece.title}</h2>
-        <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">{piece.hint}</p>
+        <p className="text-[11px] uppercase tracking-[0.18em] text-brass">
+          {pick(piece.composer, locale)}
+        </p>
+        <h2 className="display mt-2 text-3xl text-ivory">{title}</h2>
+        <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
+          {pick(piece.hint, locale)}
+        </p>
         <div className="mt-6">{renderScore()}</div>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button type="button" className="btn btn-primary" onClick={reset}>
-            Start — the music waits for you
+            {t("player.start")}
           </button>
           <button type="button" className="btn btn-ghost" onClick={playDemo}>
-            ♪ Listen first
+            {t("player.listenFirst")}
           </button>
           {mic !== "on" ? <EnableMic compact /> : null}
         </div>
         <p className="mt-4 text-xs text-muted">
-          {total} notes · {piece.bpm} bpm when you&apos;re ready for the pulse
+          {t("player.noteCountBpm", { count: total, bpm: piece.bpm })}
         </p>
       </div>
     );
@@ -171,19 +187,19 @@ export function PlayAlong({ piece }: { piece: Piece }) {
   if (phase === "done") {
     return (
       <div className="card rise p-8 text-center">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-brass">You played it</p>
-        <h2 className="display mt-3 text-4xl text-ivory">{piece.title}</h2>
+        <p className="text-[11px] uppercase tracking-[0.18em] text-brass">
+          {t("player.doneEyebrow")}
+        </p>
+        <h2 className="display mt-3 text-4xl text-ivory">{title}</h2>
         <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
-          {errors === 0
-            ? "Every note, first time. Now try it with the metronome at a slow tempo — even playing is the next skill."
-            : `${errors} wrong ${errors === 1 ? "note" : "notes"} on the way. That's normal; play it twice more and they'll disappear.`}
+          {errors === 0 ? t("player.doneClean") : t("player.doneErrors", { count: errors })}
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <button type="button" className="btn btn-primary" onClick={reset}>
-            Play again
+            {t("player.playAgain")}
           </button>
           <button type="button" className="btn btn-ghost" onClick={playDemo}>
-            ♪ Hear the whole piece
+            {t("player.hearWhole")}
           </button>
         </div>
       </div>
@@ -195,9 +211,9 @@ export function PlayAlong({ piece }: { piece: Piece }) {
       <div className="card p-6 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.18em] text-brass">{piece.title}</p>
+            <p className="text-[11px] uppercase tracking-[0.18em] text-brass">{title}</p>
             <p className="display mt-1 text-2xl text-ivory">
-              Note {index + 1} of {total}
+              {t("player.noteOf", { current: index + 1, total })}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -206,7 +222,7 @@ export function PlayAlong({ piece }: { piece: Piece }) {
               className="btn btn-ghost px-3 py-1.5 text-xs"
               onClick={() => setShowNames((value) => !value)}
             >
-              {showNames ? "Hide names" : "Show names"}
+              {showNames ? t("player.hideNames") : t("player.showNames")}
             </button>
             <button
               type="button"
@@ -216,7 +232,7 @@ export function PlayAlong({ piece }: { piece: Piece }) {
                 setPhase("done");
               }}
             >
-              Finish
+              {t("common.finish")}
             </button>
           </div>
         </div>
@@ -224,13 +240,13 @@ export function PlayAlong({ piece }: { piece: Piece }) {
         <div className="mt-4">{renderScore(index)}</div>
 
         <div className="mt-2 min-h-[46px] text-center" aria-live="polite">
-          {feedback === "Yes" ? (
-            <p className="rise text-sm text-sage">Yes — keep going</p>
-          ) : feedback ? (
-            <p className="rise text-sm text-rose">{feedback}</p>
+          {feedback ? (
+            <p className={`rise text-sm ${wrong === null ? "text-sage" : "text-rose"}`}>
+              {feedback}
+            </p>
           ) : (
             <p className="text-sm text-muted">
-              Play <span className="text-ivory">{prettyNote(note.midi)}</span> — the highlighted note.
+              {t("player.playNote", { note: prettyNote(note.midi) })}
             </p>
           )}
         </div>
@@ -241,14 +257,14 @@ export function PlayAlong({ piece }: { piece: Piece }) {
             className="btn btn-ghost px-3 py-1.5 text-xs"
             onClick={() => getEngine().noteOn(note.midi, 1.4)}
           >
-            ♪ Hear this note
+            {t("player.hearThisNote")}
           </button>
           <button
             type="button"
             className="btn btn-ghost px-3 py-1.5 text-xs"
             onClick={() => setShowKey((value) => !value)}
           >
-            {showKey ? "Hide key" : "Show me the key"}
+            {showKey ? t("common.hideKey") : t("common.showKey")}
           </button>
         </div>
       </div>

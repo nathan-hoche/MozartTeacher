@@ -1,0 +1,197 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
+export type NoteStat = {
+  attempts: number;
+  correct: number;
+  timeSum: number;
+  timeCount: number;
+  lastSeen: number;
+};
+
+export type LessonProgress = {
+  sessions: number;
+  bestAccuracy: number;
+  lastAt: number;
+  completed: boolean;
+};
+
+export type Progress = {
+  notes: Record<string, NoteStat>;
+  lessons: Record<string, LessonProgress>;
+  days: string[];
+  totalCorrect: number;
+  totalAttempts: number;
+};
+
+const STORAGE_KEY = "mozart-teacher.progress.v1";
+
+const EMPTY: Progress = {
+  notes: {},
+  lessons: {},
+  days: [],
+  totalCorrect: 0,
+  totalAttempts: 0,
+};
+
+let cache: Progress | null = null;
+const subs = new Set<() => void>();
+
+function today(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function read(): Progress {
+  if (cache) return cache;
+  if (typeof window === "undefined") return EMPTY;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    cache = raw ? { ...EMPTY, ...(JSON.parse(raw) as Progress) } : EMPTY;
+  } catch {
+    cache = EMPTY;
+  }
+  return cache;
+}
+
+function write(next: Progress) {
+  cache = next;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Private mode / quota — keep the in-memory copy working.
+  }
+  subs.forEach((fn) => fn());
+}
+
+export function subscribeProgress(cb: () => void) {
+  subs.add(cb);
+  return () => {
+    subs.delete(cb);
+  };
+}
+
+export function getProgress(): Progress {
+  return read();
+}
+
+export function useProgress(): Progress {
+  return useSyncExternalStore(subscribeProgress, getProgress, () => EMPTY);
+}
+
+export function recordAnswer(midi: number, correct: boolean, ms?: number) {
+  const current = read();
+  const key = String(midi);
+  const prev = current.notes[key] ?? { attempts: 0, correct: 0, timeSum: 0, timeCount: 0, lastSeen: 0 };
+  const next: Progress = {
+    ...current,
+    notes: {
+      ...current.notes,
+      [key]: {
+        attempts: prev.attempts + 1,
+        correct: prev.correct + (correct ? 1 : 0),
+        timeSum: prev.timeSum + (correct && ms ? Math.min(ms, 15000) : 0),
+        timeCount: prev.timeCount + (correct && ms ? 1 : 0),
+        lastSeen: Date.now(),
+      },
+    },
+    totalAttempts: current.totalAttempts + 1,
+    totalCorrect: current.totalCorrect + (correct ? 1 : 0),
+    days: current.days.includes(today()) ? current.days : [...current.days, today()].slice(-400),
+  };
+  write(next);
+}
+
+export function recordSession(lessonSlug: string, accuracy: number) {
+  const current = read();
+  const prev = current.lessons[lessonSlug] ?? { sessions: 0, bestAccuracy: 0, lastAt: 0, completed: false };
+  const next: Progress = {
+    ...current,
+    lessons: {
+      ...current.lessons,
+      [lessonSlug]: {
+        sessions: prev.sessions + 1,
+        bestAccuracy: Math.max(prev.bestAccuracy, accuracy),
+        lastAt: Date.now(),
+        completed: accuracy >= 0.75 || prev.completed,
+      },
+    },
+    days: current.days.includes(today()) ? current.days : [...current.days, today()].slice(-400),
+  };
+  write(next);
+}
+
+export function markLessonComplete(slug: string) {
+  const current = read();
+  const prev = current.lessons[slug] ?? { sessions: 0, bestAccuracy: 0, lastAt: 0, completed: false };
+  write({
+    ...current,
+    lessons: {
+      ...current.lessons,
+      [slug]: { ...prev, completed: true, lastAt: Date.now() },
+    },
+    days: current.days.includes(today()) ? current.days : [...current.days, today()].slice(-400),
+  });
+}
+
+export function resetProgress() {
+  write({ ...EMPTY, notes: {}, lessons: {}, days: [] });
+}
+
+export function noteAccuracy(progress: Progress, midi: number): number | null {
+  const stat = progress.notes[String(midi)];
+  if (!stat || stat.attempts < 2) return null;
+  return stat.correct / stat.attempts;
+}
+
+export function noteAverageTime(progress: Progress, midi: number): number | null {
+  const stat = progress.notes[String(midi)];
+  if (!stat || stat.timeCount === 0) return null;
+  return stat.timeSum / stat.timeCount;
+}
+
+/** Consecutive days practiced, counting back from today (or yesterday if today is empty). */
+export function currentStreak(progress: Progress): number {
+  if (progress.days.length === 0) return 0;
+  const days = new Set(progress.days);
+  const cursor = new Date();
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+  if (!days.has(iso(cursor))) {
+    cursor.setDate(cursor.getDate() - 1);
+    if (!days.has(iso(cursor))) return 0;
+  }
+  let streak = 0;
+  while (days.has(iso(cursor))) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+/**
+ * Pick the next note to drill, biased toward notes you get wrong or answer
+ * slowly, while still keeping variety. `history` prevents repeats in one run.
+ */
+export function pickNote(pool: number[], progress: Progress, recent: number[]): number {
+  const scored = pool.map((midi) => {
+    const stat = progress.notes[String(midi)];
+    const accuracy = stat && stat.attempts > 0 ? stat.correct / stat.attempts : 0.5;
+    const speed = stat && stat.timeCount > 0 ? stat.timeSum / stat.timeCount : 3000;
+    const novel = stat ? 0 : 0.6;
+    let score = (1 - accuracy) * 3 + Math.min(speed / 2500, 1.6) + novel;
+
+    const repeatIndex = recent.lastIndexOf(midi);
+    if (repeatIndex >= 0) {
+      const distance = recent.length - repeatIndex;
+      if (distance <= 2) score -= 5;
+      else if (distance <= 4) score -= 2;
+    }
+    return { midi, score: score + Math.random() * 0.7 };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored[0].midi;
+}

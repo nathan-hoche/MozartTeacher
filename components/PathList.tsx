@@ -1,0 +1,101 @@
+"use client";
+
+import Link from "next/link";
+import { LESSONS, LEVEL_TITLES } from "@/lib/curriculum";
+import { useProgress } from "@/lib/progress";
+
+export function Check({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+      <path
+        d="M3.5 8.5l3 3 6-6.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+const LEVELS = [1, 2, 3] as const;
+
+export function PathList({ showHeader = true }: { showHeader?: boolean }) {
+  const progress = useProgress();
+  const completed = LESSONS.filter((lesson) => progress.lessons[lesson.slug]?.completed).length;
+
+  return (
+    <section>
+      {showHeader ? (
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="display text-3xl text-ivory">The path</h2>
+            <p className="mt-1 text-sm text-muted">
+              Short, sequential, and built to be played — not just read.
+            </p>
+          </div>
+          <span className="chip">
+            {completed} / {LESSONS.length} complete
+          </span>
+        </div>
+      ) : null}
+
+      <div className="space-y-10">
+        {LEVELS.map((level) => {
+          const lessons = LESSONS.filter((lesson) => lesson.level === level);
+          return (
+            <div key={level}>
+              <div className="mb-2 flex items-center gap-3 px-1">
+                <span className="text-[11px] uppercase tracking-[0.18em] text-brass">
+                  {level === 1 ? "Foundation" : level === 2 ? "Reading" : "Playing"}
+                </span>
+                <span className="h-px flex-1 bg-line" />
+                <span className="text-[11px] text-muted">{LEVEL_TITLES[level]}</span>
+              </div>
+              <div className="divide-y divide-line/60">
+                {lessons.map((lesson) => {
+                  const index = LESSONS.indexOf(lesson) + 1;
+                  const done = progress.lessons[lesson.slug]?.completed;
+                  const best = progress.lessons[lesson.slug]?.bestAccuracy ?? 0;
+                  return (
+                    <Link
+                      key={lesson.slug}
+                      href={`/learn/${lesson.slug}`}
+                      className="group flex items-center gap-3 rounded-lg px-2 py-4 transition-colors hover:bg-white/[0.025] sm:gap-4 sm:px-3"
+                    >
+                      <span className="w-7 shrink-0 font-mono text-xs text-muted">
+                        {String(index).padStart(2, "0")}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-[15px] text-ivory sm:truncate">{lesson.title}</h3>
+                          {done ? <Check className="h-4 w-4 shrink-0 text-sage" /> : null}
+                        </div>
+                        <p className="mt-0.5 line-clamp-2 text-sm text-muted sm:truncate">
+                          {lesson.summary}
+                        </p>
+                      </div>
+                      {best > 0 ? (
+                        <span className="hidden shrink-0 font-mono text-[11px] text-muted sm:block">
+                          best {Math.round(best * 100)}%
+                        </span>
+                      ) : null}
+                      <span className="hidden shrink-0 text-xs text-muted sm:block">
+                        {lesson.drill ? "drill" : "reading"}
+                      </span>
+                      <span className="shrink-0 text-xs text-muted">{lesson.minutes} min</span>
+                      <span className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5">
+                        →
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

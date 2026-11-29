@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
-import { LESSONS, PIECES } from "@/lib/curriculum";
+import { LESSONS } from "@/lib/curriculum";
+import { ALL_PIECES } from "@/lib/pieces";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
 import { useProgress, type PracticeSession, type SessionKind } from "@/lib/progress";
@@ -46,7 +47,7 @@ export function PracticeLog({
       return lesson ? pick(lesson.title, locale) : t(`log.${KIND_KEY[session.kind]}`);
     }
     if (session.kind === "piece") {
-      const piece = PIECES.find((entry) => entry.slug === session.id);
+      const piece = ALL_PIECES.find((entry) => entry.slug === session.id);
       return piece ? pick(piece.title, locale) : session.id;
     }
     return t(`log.${KIND_KEY[session.kind]}`);

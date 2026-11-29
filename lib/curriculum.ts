@@ -41,6 +41,16 @@ export const PIECE_CATEGORY_KEY: Record<PieceCategory, string> = {
   christmas: "categoryChristmas",
 };
 
+export type PieceSource = {
+  /** Where the melody comes from, e.g. "Traditional" or "Beethoven". */
+  name: string;
+  /** Licence of the transcription, not of the underlying melody. */
+  license: Localized;
+  /** Human-readable credit shown on the piece page and credits page. */
+  attribution: Localized;
+  url?: string;
+};
+
 export type Piece = {
   slug: string;
   title: Localized;
@@ -52,7 +62,17 @@ export type Piece = {
   /** optional left-hand part (simplified bass line) */
   left?: { midi: number; beats: number }[];
   hint: Localized;
+  /** Time signature in quarter-note beats, used for phrases and labels. */
+  meter?: [number, number];
+  /** Where the piece lives: the graded course, the bundled library, or this browser. */
+  collection?: "course" | "library" | "custom";
+  source?: PieceSource;
 };
+
+export function pieceCollection(piece: Piece): "course" | "library" | "custom" {
+  if (piece.collection) return piece.collection;
+  return piece.slug.startsWith("local-") ? "custom" : "course";
+}
 
 // Melodies are public-domain and deliberately simplified: right hand only,
 // mostly C position, quarter/half notes. Each one was checked against at least

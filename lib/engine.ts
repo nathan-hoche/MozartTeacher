@@ -61,6 +61,7 @@ class Engine {
   private sampler: Tone.Sampler | null = null;
   private synth: Tone.PolySynth | null = null;
   private clickSynth: Tone.Synth | null = null;
+  private lastClickTime = 0;
   private pianoStarted = false;
 
   private clock: Tone.Clock | null = null;
@@ -198,7 +199,12 @@ class Engine {
 
   click(accent = false, time?: number) {
     void this.unlock();
-    this.getClickSynth().triggerAttackRelease(accent ? "C6" : "G5", 0.04, time ?? Tone.now(), accent ? 1 : 0.6);
+    // Tone.Synth refuses a start time that is not strictly later than the
+    // previous one. Restarting the metronome quickly can hand us a time that
+    // overlaps the last click, so keep the clock monotonic.
+    const at = Math.max(time ?? Tone.now(), this.lastClickTime + 0.001);
+    this.lastClickTime = at;
+    this.getClickSynth().triggerAttackRelease(accent ? "C6" : "G5", 0.04, at, accent ? 1 : 0.6);
   }
 
   // ---------------------------------------------------------------- metronome

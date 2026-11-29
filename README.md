@@ -8,9 +8,10 @@ Your piano talks to the app through the laptop microphone: you play a note, the 
 
 - **8-lesson path** — finding C → the musical alphabet → the staff → reading treble clef → rhythm → bass clef → two hands → a first piece.
 - **Sight-reading drill** (`/reading`) — a note appears on a staff; you play it. Tracks accuracy and reaction time per note and re-weights weak notes into the next round.
-- **Songbook** (`/play`) — 13 graded pieces (Hot Cross Buns → Für Elise), filtered by level, each with a per-song record. Wait mode stops at every note until you play it; tempo mode follows the metronome and grades each note. The score shows real note lengths (half notes, dotted notes).
+- **Songbook** (`/play`) — 36 pieces in two collections: the 13-piece graded course and a 23-piece public-domain library. Tabs for course/library/your own pieces, search, level and category filters, sorting, per-song records, a practice-tempo slider, note-range section practice, and three progress-aware suggestions ("continue", "needs work", "next up").
 - **Left hand** — pieces with a bass part get a hand switch (right/left) and a "hear both hands" demo. Detection is monophonic, so hands are practised one at a time.
-- **Custom songs** — paste any melody (`C4:1 D4:1 E4:2`) on `/play` to add it to your own songbook; stored in `localStorage`, never in the repo.
+- **Custom songs** — drop an ABC, MusicXML or MIDI file (or paste one) on `/play`; the app extracts a single melody, shows a preview, and lets you edit the title, composer and tempo before saving. The older `C4:1 D4:1 E4:2` text format is still there for typing a melody by hand. Everything is stored in `localStorage`, with JSON export/import for backups.
+- **Public-domain library** — traditional tunes and classical themes, transcribed as readable ABC and bundled with the app. Sources and licences are listed on `/play/credits`.
 - **Rhythm trainer** (`/rhythm`) — metronome, mic onset detection (or space bar), early/late scoring per beat.
 - **Ear training** (`/ear`) — play back a note, or name an interval.
 - **Practice log** — every session (lesson, reading, piece, rhythm, ear) is timestamped on the home page and in settings.
@@ -52,9 +53,16 @@ lib/
                    and the frame→note-onset tracker
   music.ts         note math: midi ↔ name ↔ frequency ↔ VexFlow key, keyboard geometry
   notes.ts         note-name formats (letters / solfège / numbers)
-  custom-pieces.ts localStorage song importer (parse "C4:1", persist, delete)
+  import/          monophonic importers: ABC, MusicXML, MIDI and the plain note list,
+                   plus normalisation and a level heuristic
+  library/         ABC sources for the bundled public-domain tunes (catalog.ts)
+                   and the parsed Piece list with licence metadata (index.ts)
+  pieces.ts        course + library lookup, hrefs and prev/next navigation
+  recommendations.ts  explainable "continue / needs work / next" suggestions
+  practice-prefs.ts   remembers the practice tempo per piece
+  custom-pieces.ts localStorage songbook: import, validate, delete, JSON backup
   curriculum.ts    lesson + piece content, bilingual (Localized = { fr, en });
-                   pieces carry level, category, tempo and note durations
+                   pieces carry level, category, tempo, meter and note durations
   progress.ts      localStorage store (useSyncExternalStore): per-note stats,
                    sessions log, adaptive note picking
   hooks.ts         useEngineState / useLivePitch / useNoteListener / useComputerKeyboard
@@ -68,9 +76,30 @@ components/
   Keyboard.tsx     SVG piano, clickable, shows live notes and computer-key hints
   Staff.tsx        VexFlow staff rendering (responsive, systems, highlights, labels)
   ReadingDrill.tsx the drill state machine
-  PlayAlong.tsx    wait-mode piece player
+  PlayAlong.tsx    wait/tempo player, practice tempo, section looping
+  ImportPiece.tsx  file drop, paste, preview, manual entry
+  SongBook.tsx     course/library/mine tabs, filters, recommendations
   ...
 ```
+
+`npm run check:library` parses every bundled ABC tune and fails if one is
+unreadable; `npm run check:imports` exercises the ABC, MusicXML and MIDI readers.
+
+### Library and imports
+
+The library is deliberately **bundled, not fetched at runtime**: the app works
+offline, there is no CORS/rate-limit/outage risk, every build is reproducible,
+and the licence of each tune travels with the data. To add music, write ABC in
+`lib/library/catalog.ts` with a source and licence, then run
+`npm run check:library`.
+
+Importers accept ABC (`.abc`), MusicXML (`.xml`/`.musicxml`) and MIDI
+(`.mid`/`.midi`). Because the microphone grades one note at a time, every importer
+reduces its input to a single melodic line: chords keep the highest note, rests
+are merged into the previous note's hold, and repeat signs are played once.
+Zipped `.mxl` files are not supported. Copyrighted music is never bundled; the
+local importer is the escape hatch for personal use, and nothing leaves the
+browser.
 
 The engine is deliberately outside React: navigating between pages must not drop the mic
 stream or rebuild the AudioContext.
@@ -107,7 +136,9 @@ list every missing key), and add the strings to `curriculum.ts`.
 - **Monophonic.** One note at a time; chords are rejected as ambiguous. Fast passagework is fine, simultaneous notes are not.
 - **Hands are practised separately.** The mic hears one note at a time, so two-hand pieces expose a hand switch plus a both-hands demo; they are not graded together.
 - **Tempo mode grades pitch in a window, not micro-timing.** Rhythm is scored separately in `/rhythm`.
-- **No copyrighted songs.** Disney/pop melodies are protected; the importer lets you add them locally for personal use.
+- **No copyrighted songs.** Disney/pop melodies are protected and never bundled. The local importer is for personal use only; imported music stays in `localStorage` and is never uploaded.
+- **Imports are monophonic.** ABC/MusicXML/MIDI files are reduced to one melody line: chords keep the highest note, rests are merged into the previous note's hold, and repeats are played once. `.mxl` archives are not supported.
+- **Section practice repeats.** Selecting a note range loops it in both wait and tempo modes; press **Terminer** / **Finish** to end the run and record it.
 - **No rhythm scoring yet.** The metronome teaches pulse, but notes are not graded on timing.
 - Very low notes (below ~C3) are less reliable on a laptop mic — the fundamental gets weak.
 - The app's own piano sound can be picked up by the mic; use headphones for reference tones.
@@ -118,3 +149,4 @@ list every missing key), and add the strings to `curriculum.ts`.
 2. Left-hand parts and hands-together arrangements, then Basic Pitch/MIDI for chords.
 3. Timed play-along (the piece moves on without waiting) and bar lines in the score.
 4. Ear training (intervals, chord quality) and spaced repetition across sessions.
+5. Grow the public-domain library from more ABC sources, validated by `npm run check:library`.

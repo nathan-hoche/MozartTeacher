@@ -3,17 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Metronome } from "@/components/Metronome";
 import { PlayAlong } from "@/components/PlayAlong";
-import { PIECES, PIECE_CATEGORY_KEY, pieceBySlug } from "@/lib/curriculum";
+import { PIECE_CATEGORY_KEY } from "@/lib/curriculum";
 import { pick } from "@/lib/i18n/config";
 import { fr } from "@/lib/i18n/messages/fr";
 import { en } from "@/lib/i18n/messages/en";
 import { getLocale } from "@/lib/i18n/server";
+import { allPieceBySlug, pieceNeighbours } from "@/lib/pieces";
 
 type Params = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const piece = pieceBySlug(slug);
+  const piece = allPieceBySlug(slug);
   if (!piece) return { title: "Mozart Teacher" };
   const locale = await getLocale();
   return {
@@ -24,14 +25,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function PiecePage({ params }: Params) {
   const { slug } = await params;
-  const piece = pieceBySlug(slug);
+  const piece = allPieceBySlug(slug);
   if (!piece) notFound();
 
   const locale = await getLocale();
   const messages = locale === "en" ? en : fr;
-  const index = PIECES.findIndex((item) => item.slug === slug);
-  const prev = index > 0 ? PIECES[index - 1] : null;
-  const next = index < PIECES.length - 1 ? PIECES[index + 1] : null;
+  const { previous: prev, next } = pieceNeighbours(piece);
+  const meter = piece.meter ?? [4, 4];
 
   return (
     <div className="space-y-8">
@@ -48,7 +48,8 @@ export default async function PiecePage({ params }: Params) {
         </h1>
         <p className="mt-2 text-xs text-muted">
           {pick(piece.composer, locale)} · {messages.common.level.replace("{{level}}", String(piece.level))} ·{" "}
-          {messages.songbook.notes.replace("{{count}}", String(piece.notes.length))}
+          {messages.songbook.notes.replace("{{count}}", String(piece.notes.length))} ·{" "}
+          {meter[0]}/{meter[1]}
         </p>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
           {pick(piece.hint, locale)}
@@ -56,6 +57,21 @@ export default async function PiecePage({ params }: Params) {
       </header>
 
       <PlayAlong piece={piece} showHeading={false} />
+
+      {piece.source ? (
+        <div className="rounded-xl border border-line bg-panel/40 p-4 text-xs leading-relaxed text-muted">
+          <p className="text-[10px] uppercase tracking-[0.14em] text-brass">
+            {messages.playPage.source}
+          </p>
+          <p className="mt-1">{pick(piece.source.attribution, locale)}</p>
+          <p className="mt-1">
+            {messages.playPage.license}: {pick(piece.source.license, locale)} ·{" "}
+            <Link href="/play/credits" className="text-brass hover:underline">
+              {messages.songbook.credits}
+            </Link>
+          </p>
+        </div>
+      ) : null}
 
       <div className="space-y-3 border-t border-line pt-8">
         <div>

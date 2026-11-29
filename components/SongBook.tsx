@@ -1,19 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
-import { PIECES, PIECE_CATEGORY_KEY, type Piece } from "@/lib/curriculum";
+import { ImportPiece } from "@/components/ImportPiece";
 import {
-  addCustomPiece,
+  PIECES,
+  PIECE_CATEGORY_KEY,
+  pieceCollection,
+  type Piece,
+  type PieceCategory,
+} from "@/lib/curriculum";
+import {
+  exportCustomPieces,
+  importCustomPieces,
   loadCustomPieces,
-  newCustomSlug,
-  parseNotes,
   removeCustomPiece,
 } from "@/lib/custom-pieces";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
+import { LIBRARY_PIECES } from "@/lib/library";
+import { ALL_PIECES, pieceHref } from "@/lib/pieces";
 import { useProgress } from "@/lib/progress";
+import { getRecommendations } from "@/lib/recommendations";
+
+type Tab = "course" | "library" | "mine";
+type LevelFilter = 0 | 1 | 2 | 3;
+type CategoryFilter = "all" | PieceCategory;
+type Sort = "level" | "recent" | "title";
+
+const CATEGORIES: CategoryFilter[] = [
+  "all",
+  "children",
+  "traditional",
+  "classical",
+  "christmas",
+];
 
 function LevelDots({ level }: { level: 1 | 2 | 3 }) {
   return (
@@ -28,156 +50,20 @@ function LevelDots({ level }: { level: 1 | 2 | 3 }) {
   );
 }
 
-function AddPieceForm({
-  onSaved,
-  onClose,
-}: {
-  onSaved: (piece: Piece) => void;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const [title, setTitle] = useState("");
-  const [composer, setComposer] = useState("");
-  const [bpm, setBpm] = useState(100);
-  const [notes, setNotes] = useState("");
-  const [left, setLeft] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  const save = () => {
-    if (!title.trim()) {
-      setError(t("importPiece.errorTitle"));
-      return;
-    }
-    const right = parseNotes(notes);
-    if ("error" in right) {
-      setError(t("importPiece.errorToken", { token: right.error }));
-      return;
-    }
-    if (right.notes.length < 2) {
-      setError(t("importPiece.errorNotes"));
-      return;
-    }
-    const leftHand = left.trim() ? parseNotes(left) : null;
-    if (leftHand && "error" in leftHand) {
-      setError(t("importPiece.errorToken", { token: leftHand.error }));
-      return;
-    }
-
-    const piece: Piece = {
-      slug: newCustomSlug(),
-      title: { fr: title.trim(), en: title.trim() },
-      composer: {
-        fr: composer.trim() || t("importPiece.local"),
-        en: composer.trim() || t("importPiece.local"),
-      },
-      category: "traditional",
-      level: 1,
-      bpm: Math.min(200, Math.max(40, bpm)),
-      notes: right.notes,
-      left: leftHand && "notes" in leftHand ? leftHand.notes : undefined,
-      hint: { fr: t("importPiece.hint"), en: t("importPiece.hint") },
-    };
-
-    addCustomPiece(piece);
-    onSaved(piece);
-    setTitle("");
-    setComposer("");
-    setNotes("");
-    setLeft("");
-    setError(null);
-    onClose();
-  };
-
-  return (
-    <div className="rounded-xl border border-brass/25 bg-brass/[0.03] p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-sm text-ivory">{t("importPiece.title")}</h3>
-          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">
-            {t("importPiece.intro")}
-          </p>
-        </div>
-        <button type="button" className="btn btn-quiet px-2 py-1 text-xs" onClick={onClose}>
-          {t("importPiece.cancel")}
-        </button>
-      </div>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_130px]">
-        <label className="block text-xs text-muted">
-          {t("importPiece.titleField")}
-          <input
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-line bg-ink-2 px-3 py-2 text-sm text-ivory outline-none focus:border-brass/60"
-            placeholder={t("importPiece.titleExample")}
-          />
-        </label>
-        <label className="block text-xs text-muted">
-          {t("importPiece.composerField")}
-          <input
-            value={composer}
-            onChange={(event) => setComposer(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-line bg-ink-2 px-3 py-2 text-sm text-ivory outline-none focus:border-brass/60"
-            placeholder="—"
-          />
-        </label>
-        <label className="block text-xs text-muted">
-          {t("importPiece.bpmField")}
-          <input
-            type="number"
-            min={40}
-            max={200}
-            value={bpm}
-            onChange={(event) => setBpm(Number(event.target.value))}
-            className="mt-1 w-full rounded-lg border border-line bg-ink-2 px-3 py-2 text-sm text-ivory outline-none focus:border-brass/60"
-          />
-        </label>
-      </div>
-
-      <label className="mt-3 block text-xs text-muted">
-        {t("importPiece.notesField")}
-        <textarea
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-          rows={3}
-          className="mt-1 w-full rounded-lg border border-line bg-ink-2 px-3 py-2 font-mono text-sm text-ivory outline-none focus:border-brass/60"
-          placeholder="C4:1 D4:1 E4:1 F4:2 G4:2"
-        />
-      </label>
-
-      <label className="mt-3 block text-xs text-muted">
-        {t("importPiece.leftField")}
-        <textarea
-          value={left}
-          onChange={(event) => setLeft(event.target.value)}
-          rows={2}
-          className="mt-1 w-full rounded-lg border border-line bg-ink-2 px-3 py-2 font-mono text-sm text-ivory outline-none focus:border-brass/60"
-          placeholder="C3:4 G2:4"
-        />
-      </label>
-
-      <p className="mt-2 text-[11px] leading-relaxed text-muted">{t("importPiece.format")}</p>
-      {error ? <p className="mt-2 text-xs text-rose">{error}</p> : null}
-
-      <div className="mt-4 flex gap-2">
-        <button type="button" className="btn btn-primary px-4 py-2 text-xs" onClick={save}>
-          {t("importPiece.save")}
-        </button>
-        <button type="button" className="btn btn-quiet px-3 py-2 text-xs" onClick={onClose}>
-          {t("importPiece.cancel")}
-        </button>
-      </div>
-    </div>
-  );
-}
-
 export function SongBook() {
   const { t } = useTranslation();
   const locale = useLocale();
   const progress = useProgress();
-  const [level, setLevel] = useState<0 | 1 | 2 | 3>(0);
+
+  const [tab, setTab] = useState<Tab>("course");
+  const [level, setLevel] = useState<LevelFilter>(0);
+  const [category, setCategory] = useState<CategoryFilter>("all");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort>("level");
   const [custom, setCustom] = useState<Piece[]>([]);
-  const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const jsonInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     // Deferred so the server-rendered list and hydration match.
@@ -185,21 +71,209 @@ export function SongBook() {
     return () => clearTimeout(id);
   }, []);
 
-  const pieces = [...PIECES, ...custom]
-    .filter((piece) => level === 0 || piece.level === level)
-    .sort((a, b) => a.level - b.level);
+  const source =
+    tab === "course" ? PIECES : tab === "library" ? LIBRARY_PIECES : custom;
 
-  const isCustom = (piece: Piece) => piece.slug.startsWith("local-");
+  const titleOf = (piece: Piece) => pick(piece.title, locale);
+  const composerOf = (piece: Piece) => pick(piece.composer, locale);
+  const lastAtOf = (piece: Piece) => progress.lessons[piece.slug]?.lastAt ?? 0;
+  const bestOf = (piece: Piece) => progress.lessons[piece.slug]?.bestAccuracy ?? 0;
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const list = source.filter((piece) => {
+      if (level !== 0 && piece.level !== level) return false;
+      if (category !== "all" && piece.category !== category) return false;
+      if (!needle) return true;
+      return `${pick(piece.title, locale)} ${pick(piece.composer, locale)}`
+        .toLowerCase()
+        .includes(needle);
+    });
+
+    return list.slice().sort((a, b) => {
+      if (sort === "recent") {
+        const aAt = progress.lessons[a.slug]?.lastAt ?? 0;
+        const bAt = progress.lessons[b.slug]?.lastAt ?? 0;
+        if (aAt !== bAt) return bAt - aAt;
+      }
+      const aTitle = pick(a.title, locale);
+      const bTitle = pick(b.title, locale);
+      if (sort === "title") return aTitle.localeCompare(bTitle, locale);
+      // Stable sort: the source list already carries the teaching order.
+      return a.level - b.level;
+    });
+  }, [category, level, locale, progress.lessons, query, sort, source]);
+
+  const recommendations = useMemo(
+    () => getRecommendations(progress, ALL_PIECES),
+    [progress],
+  );
+
+  const dateFormat = useMemo(
+    () => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }),
+    [locale],
+  );
+
+  const showRecommendations =
+    tab === "course" &&
+    recommendations.length > 0 &&
+    !query.trim() &&
+    level === 0 &&
+    category === "all" &&
+    sort === "level";
+
+  const resetFilters = () => {
+    setLevel(0);
+    setCategory("all");
+    setQuery("");
+    setSort("level");
+  };
 
   const remove = (piece: Piece) => {
     if (!window.confirm(t("importPiece.confirmDelete"))) return;
     removeCustomPiece(piece.slug);
     setCustom(loadCustomPieces());
+    setMessage(null);
   };
+
+  const downloadBackup = () => {
+    const blob = new Blob([exportCustomPieces()], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `mozart-teacher-songbook-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setMessage(t("songbook.exportDone"));
+  };
+
+  const importBackup = async (file: File) => {
+    const result = importCustomPieces(await file.text());
+    if (result.error) {
+      setMessage(t(`songbook.importError_${result.error}`));
+      return;
+    }
+    if (result.added === 0) {
+      setMessage(t("songbook.importNothing"));
+      return;
+    }
+    setCustom(loadCustomPieces());
+    setMessage(t("songbook.importDone", { count: result.added }));
+  };
+
+  const tabs: { id: Tab; label: string; count: number }[] = [
+    { id: "course", label: t("songbook.tabCourse"), count: PIECES.length },
+    { id: "library", label: t("songbook.tabLibrary"), count: LIBRARY_PIECES.length },
+    { id: "mine", label: t("songbook.tabMine"), count: custom.length },
+  ];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1 rounded-full border border-line p-1">
+          {tabs.map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              onClick={() => {
+                setTab(entry.id);
+                setMessage(null);
+              }}
+              aria-pressed={tab === entry.id}
+              className={`rounded-full px-3 py-1.5 text-xs transition-colors ${
+                tab === entry.id
+                  ? "bg-white/10 text-ivory"
+                  : "text-muted hover:text-ivory"
+              }`}
+            >
+              {entry.label}
+              <span className="ml-1.5 text-[10px] text-muted">{entry.count}</span>
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="btn btn-ghost px-3 py-1.5 text-xs"
+          onClick={() => setImporting(true)}
+        >
+          {t("importPiece.showForm")}
+        </button>
+      </div>
+
+      {tab === "library" ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/40 px-4 py-3">
+          <p className="max-w-2xl text-xs leading-relaxed text-muted">
+            {t("songbook.libraryIntro")}
+          </p>
+          <Link href="/play/credits" className="text-xs text-brass hover:underline">
+            {t("songbook.credits")}
+          </Link>
+        </div>
+      ) : null}
+
+      {showRecommendations ? (
+        <section className="rounded-xl border border-brass/20 bg-brass/[0.03] p-4 sm:p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-sm text-ivory">{t("songbook.forYou")}</h2>
+            <span className="text-[11px] text-muted">{t("songbook.forYouHint")}</span>
+          </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+            {recommendations.map(({ piece, reason }) => (
+              <Link
+                key={`${reason}-${piece.slug}`}
+                href={pieceHref(piece)}
+                className="rounded-lg border border-line bg-ink-2/50 p-3 transition-colors hover:border-brass/40"
+              >
+                <span className="text-[10px] uppercase tracking-[0.14em] text-brass">
+                  {t(`songbook.recommend_${reason}`)}
+                </span>
+                <span className="mt-1 block truncate text-sm text-ivory">
+                  {titleOf(piece)}
+                </span>
+                <span className="mt-0.5 block truncate text-[11px] text-muted">
+                  {composerOf(piece)}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-[200px] flex-1">
+            <span className="sr-only">{t("songbook.searchPlaceholder")}</span>
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t("songbook.searchPlaceholder")}
+              className="w-full rounded-full border border-line bg-ink-2 px-4 py-2 text-sm text-ivory outline-none placeholder:text-muted/70 focus:border-brass/60"
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label={t("songbook.searchClear")}
+                className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-white/5 hover:text-ivory"
+              >
+                ×
+              </button>
+            ) : null}
+          </label>
+          <label className="flex items-center gap-2 text-[11px] text-muted">
+            {t("songbook.sortLabel")}
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value as Sort)}
+              className="rounded-full border border-line bg-ink-2 px-3 py-2 text-xs text-ivory outline-none focus:border-brass/60"
+            >
+              <option value="level">{t("songbook.sortLevel")}</option>
+              <option value="recent">{t("songbook.sortRecent")}</option>
+              <option value="title">{t("songbook.sortTitle")}</option>
+            </select>
+          </label>
+        </div>
+
         <div className="flex flex-wrap gap-2">
           {([0, 1, 2, 3] as const).map((value) => (
             <button
@@ -217,73 +291,173 @@ export function SongBook() {
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          className="btn btn-ghost px-3 py-1.5 text-xs"
-          onClick={() => setAdding((value) => !value)}
-        >
-          {t("importPiece.showForm")}
-        </button>
-      </div>
 
-      {adding ? (
-        <AddPieceForm
-          onSaved={(piece) => setCustom((list) => [...list, piece])}
-          onClose={() => setAdding(false)}
-        />
-      ) : null}
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {pieces.map((piece) => {
-          const best = progress.lessons[piece.slug]?.bestAccuracy ?? 0;
-          const customPiece = isCustom(piece);
-          const href = customPiece ? `/play/local/${piece.slug}` : `/play/${piece.slug}`;
-          return (
-            <div key={piece.slug} className="relative">
-              <Link
-                href={href}
-                className="card group flex h-full flex-col p-5 transition-colors hover:border-brass/40"
+        {tab !== "mine" ? (
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setCategory(value)}
+                aria-pressed={category === value}
+                className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                  category === value
+                    ? "border-brass/60 bg-brass/10 text-ivory"
+                    : "border-line text-muted hover:border-line-strong hover:text-ivory"
+                }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] uppercase tracking-[0.14em] text-muted">
-                    {customPiece
-                      ? t("importPiece.local")
-                      : t(`songbook.${PIECE_CATEGORY_KEY[piece.category]}`)}
-                  </span>
-                  <LevelDots level={piece.level} />
-                </div>
-
-                <h3 className="display mt-3 pr-6 text-xl leading-tight text-ivory">
-                  {pick(piece.title, locale)}
-                </h3>
-                <p className="mt-1 text-xs text-muted">{pick(piece.composer, locale)}</p>
-
-                <div className="mt-auto flex items-center justify-between pt-5 text-xs">
-                  <span className="text-muted">
-                    {t("songbook.notes", { count: piece.notes.length })}
-                  </span>
-                  <span className={best > 0 ? "text-sage" : "text-brass"}>
-                    {best > 0
-                      ? t("songbook.best", { percent: Math.round(best * 100) })
-                      : t("songbook.new")}
-                  </span>
-                </div>
-              </Link>
-              {customPiece ? (
-                <button
-                  type="button"
-                  onClick={() => remove(piece)}
-                  aria-label={t("importPiece.delete")}
-                  title={t("importPiece.delete")}
-                  className="absolute right-3 top-3 z-10 flex h-6 w-6 items-center justify-center rounded-full text-muted transition-colors hover:bg-rose/10 hover:text-rose"
-                >
-                  ×
-                </button>
-              ) : null}
-            </div>
-          );
-        })}
+                {value === "all"
+                  ? t("songbook.categoryAll")
+                  : t(`songbook.${PIECE_CATEGORY_KEY[value]}`)}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] text-muted">
+          {t("songbook.results", { count: filtered.length })}
+        </p>
+        {tab === "mine" ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-quiet px-3 py-1.5 text-xs"
+              onClick={downloadBackup}
+            >
+              {t("songbook.exportJson")}
+            </button>
+            <button
+              type="button"
+              className="btn btn-quiet px-3 py-1.5 text-xs"
+              onClick={() => jsonInputRef.current?.click()}
+            >
+              {t("songbook.importJson")}
+            </button>
+            <input
+              ref={jsonInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void importBackup(file);
+                event.target.value = "";
+              }}
+            />
+          </div>
+        ) : null}
+      </div>
+
+      {message ? <p className="text-xs text-brass">{message}</p> : null}
+
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border border-line bg-panel/40 p-8 text-center">
+          <p className="display text-xl text-ivory">
+            {source.length === 0 ? t("songbook.emptyMineTitle") : t("songbook.noResults")}
+          </p>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+            {source.length === 0
+              ? t("songbook.emptyMineText")
+              : t("songbook.noResultsText")}
+          </p>
+          {source.length === 0 && tab === "mine" ? (
+            <button
+              type="button"
+              className="btn btn-primary mt-4 px-4 py-2 text-xs"
+              onClick={() => setImporting(true)}
+            >
+              {t("importPiece.showForm")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-ghost mt-4 px-4 py-2 text-xs"
+              onClick={resetFilters}
+            >
+              {t("songbook.clearFilters")}
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((piece) => {
+            const best = bestOf(piece);
+            const lastAt = lastAtOf(piece);
+            const customPiece = pieceCollection(piece) === "custom";
+            return (
+              <div key={piece.slug} className="relative">
+                <Link
+                  href={pieceHref(piece)}
+                  className="card group flex h-full flex-col p-5 transition-colors hover:border-brass/40"
+                >
+                  <div className="flex items-center justify-between gap-2 pr-6">
+                    <span className="text-[10px] uppercase tracking-[0.14em] text-muted">
+                      {customPiece
+                        ? t("importPiece.local")
+                        : t(`songbook.${PIECE_CATEGORY_KEY[piece.category]}`)}
+                      {pieceCollection(piece) === "library" ? (
+                        <span className="ml-1.5 text-brass/70">
+                          · {t("songbook.publicDomain")}
+                        </span>
+                      ) : null}
+                    </span>
+                    <LevelDots level={piece.level} />
+                  </div>
+
+                  <h3 className="display mt-3 text-xl leading-tight text-ivory">
+                    {titleOf(piece)}
+                  </h3>
+                  <p className="mt-1 text-xs text-muted">{composerOf(piece)}</p>
+
+                  <div className="mt-auto flex items-end justify-between gap-2 pt-5 text-xs">
+                    <span className="text-muted">
+                      {t("songbook.notes", { count: piece.notes.length })}
+                    </span>
+                    <span className="text-right">
+                      <span className={`block ${best > 0 ? "text-sage" : "text-brass"}`}>
+                        {best > 0
+                          ? t("songbook.best", { percent: Math.round(best * 100) })
+                          : t("songbook.new")}
+                      </span>
+                      {lastAt > 0 ? (
+                        <span className="mt-0.5 block text-[10px] text-muted">
+                          {dateFormat.format(lastAt)}
+                        </span>
+                      ) : null}
+                    </span>
+                  </div>
+                </Link>
+                {customPiece ? (
+                  <button
+                    type="button"
+                    onClick={() => remove(piece)}
+                    aria-label={t("importPiece.delete")}
+                    title={t("importPiece.delete")}
+                    className="absolute right-3 top-3 z-10 flex h-6 w-6 items-center justify-center rounded-full text-muted transition-colors hover:bg-rose/10 hover:text-rose"
+                  >
+                    ×
+                  </button>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <ImportPiece
+        open={importing}
+        onClose={() => setImporting(false)}
+        onSaved={() => {
+          setCustom(loadCustomPieces());
+          setTab("mine");
+          setQuery("");
+          setLevel(0);
+          setCategory("all");
+          setMessage(null);
+        }}
+      />
     </div>
   );
 }

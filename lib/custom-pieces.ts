@@ -1,31 +1,61 @@
 "use client";
 
-import type { Piece } from "@/lib/curriculum";
-import { nameToMidi } from "@/lib/music";
+import type { Piece, PieceCategory } from "@/lib/curriculum";
+import { parseNoteList } from "@/lib/import/note-list";
 
 const STORAGE_KEY = "mozart-teacher.custom-pieces.v1";
 
-type Parsed = { notes: { midi: number; beats: number }[] } | { error: string };
+export const parseNotes = parseNoteList;
 
-/** "C4:1 D4:1 E4:2" (or comma separated) -> notes. Bare notes default to 1 beat. */
-export function parseNotes(text: string): Parsed {
-  const tokens = text
-    .split(/[\s,;]+/)
-    .map((token) => token.trim())
-    .filter(Boolean);
+const CATEGORIES: PieceCategory[] = ["children", "traditional", "classical", "christmas"];
 
-  const notes: { midi: number; beats: number }[] = [];
-  for (const token of tokens) {
-    const match = /^([A-Ga-g][#b♯♭]?-?\d{1,2})(?::(\d+(?:\.\d+)?))?$/.exec(token);
-    if (!match) return { error: token };
-    const midi = nameToMidi(match[1]);
-    if (midi === null) return { error: token };
-    const beats = match[2] ? Number(match[2]) : 1;
-    if (!Number.isFinite(beats) || beats <= 0 || beats > 8) return { error: token };
-    notes.push({ midi, beats });
-    if (notes.length > 400) return { error: token };
-  }
-  return { notes };
+function isLocalized(value: unknown): value is { fr: string; en: string } {
+  if (!value || typeof value !== "object") return false;
+  const entry = value as Record<string, unknown>;
+  return typeof entry.fr === "string" && typeof entry.en === "string";
+}
+
+function isNoteArray(value: unknown): value is { midi: number; beats: number }[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(
+      (note) =>
+        note &&
+        typeof note === "object" &&
+        Number.isFinite((note as { midi?: number }).midi) &&
+        Number.isFinite((note as { beats?: number }).beats) &&
+        ((note as { beats: number }).beats > 0),
+    )
+  );
+}
+
+export function isValidCustomPiece(value: unknown): value is Piece {
+  if (!value || typeof value !== "object") return false;
+  const piece = value as Partial<Piece>;
+  return (
+    typeof piece.slug === "string" &&
+    piece.slug.startsWith("local-") &&
+    isLocalized(piece.title) &&
+    isLocalized(piece.composer) &&
+    isLocalized(piece.hint) &&
+    isNoteArray(piece.notes) &&
+    (piece.left === undefined || isNoteArray(piece.left)) &&
+    (piece.level === 1 || piece.level === 2 || piece.level === 3) &&
+    typeof piece.bpm === "number" &&
+    Number.isFinite(piece.bpm) &&
+    (piece.category === undefined || CATEGORIES.includes(piece.category))
+  );
+}
+
+function normaliseCustomPiece(piece: Piece): Piece {
+  return {
+    ...piece,
+    category: piece.category ?? "traditional",
+    collection: "custom",
+    level: piece.level,
+    bpm: Math.min(200, Math.max(40, piece.bpm)),
+  };
 }
 
 export function loadCustomPieces(): Piece[] {
@@ -33,16 +63,9 @@ export function loadCustomPieces(): Piece[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw) as Piece[];
+    const parsed = JSON.parse(raw) as unknown;
     return Array.isArray(parsed)
-      ? parsed.filter(
-          (piece) =>
-            piece &&
-            typeof piece.slug === "string" &&
-            piece.title &&
-            Array.isArray(piece.notes) &&
-            piece.notes.length > 0,
-        )
+      ? parsed.filter(isValidCustomPiece).map(normaliseCustomPiece)
       : [];
   } catch {
     return [];
@@ -58,7 +81,7 @@ function save(pieces: Piece[]) {
 }
 
 export function addCustomPiece(piece: Piece) {
-  save([...loadCustomPieces(), piece]);
+  save([...loadCustomPieces(), normaliseCustomPiece(piece)]);
 }
 
 export function removeCustomPiece(slug: string) {
@@ -67,4 +90,51 @@ export function removeCustomPiece(slug: string) {
 
 export function newCustomSlug() {
   return `local-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/** Download-friendly JSON backup of everything stored in this browser. */
+export function exportCustomPieces(): string {
+  return JSON.stringify(
+    {
+      format: "mozart-teacher-songbook",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      pieces: loadCustomPieces(),
+    },
+    null,
+    2,
+  );
+}
+
+/** Merge a backup back in, skipping duplicates instead of overwriting work. */
+export function importCustomPieces(json: string): { added: number; error?: string } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    return { added: 0, error: "invalidJson" };
+  }
+
+  const list = Array.isArray(parsed)
+    ? parsed
+    : parsed && typeof parsed === "object" && Array.isArray((parsed as { pieces?: unknown }).pieces)
+      ? (parsed as { pieces: unknown[] }).pieces
+      : null;
+
+  if (!list) return { added: 0, error: "invalidShape" };
+
+  const current = loadCustomPieces();
+  const existing = new Set(current.map((piece) => piece.slug));
+  const additions: Piece[] = [];
+
+  for (const entry of list) {
+    if (!isValidCustomPiece(entry)) continue;
+    const piece = normaliseCustomPiece(entry);
+    if (existing.has(piece.slug)) continue;
+    existing.add(piece.slug);
+    additions.push(piece);
+  }
+
+  if (additions.length > 0) save([...current, ...additions]);
+  return { added: additions.length };
 }

@@ -76,7 +76,7 @@ export const en: Messages = {
     toolReadingCta: "Open drill →",
     toolPlayTitle: "Play a piece",
     toolPlayText:
-      "Ode to Joy and Hot Cross Buns, one note at a time. The music waits for you to find each key.",
+      "Pieces graded by level, from the simplest to the fullest. The music waits for you to find each key.",
     toolPlayCta: "Open player →",
     toolSetupTitle: "Audio setup",
     toolSetupText:
@@ -234,6 +234,23 @@ export const en: Messages = {
     pulseTitle: "Then add the pulse",
     pulseText:
       "Once the notes are under your fingers, play them with the metronome — one note per click to start, then two clicks per note, then the real rhythm.",
+  },
+
+  songbook: {
+    eyebrow: "Repertoire",
+    title: "The songbook",
+    intro:
+      "Pieces graded by level, from the simplest to the fullest. Each one stops at every note until you play it.",
+    all: "All levels",
+    level: "Level {{level}}",
+    notes: "{{count}} notes",
+    new: "New",
+    best: "Best {{percent}}%",
+    back: "← Songbook",
+    categoryChildren: "Children's songs",
+    categoryTraditional: "Traditional",
+    categoryClassical: "Classical",
+    categoryChristmas: "Christmas",
   },
 
   learn: {

@@ -79,7 +79,7 @@ export const fr = {
     toolReadingCta: "Ouvrir l'exercice →",
     toolPlayTitle: "Jouer un morceau",
     toolPlayText:
-      "Ode à la joie et Hot Cross Buns, note par note. La musique attend que vous trouviez chaque touche.",
+      "Des morceaux classés par niveau, du plus simple au plus complet. La musique attend que vous trouviez chaque touche.",
     toolPlayCta: "Ouvrir le lecteur →",
     toolSetupTitle: "Réglages audio",
     toolSetupText:
@@ -239,6 +239,23 @@ export const fr = {
     pulseTitle: "Ajoutez le pouls",
     pulseText:
       "Quand les notes sont sous vos doigts, jouez-les avec le métronome — une note par clic pour commencer, puis deux clics par note, puis le rythme réel.",
+  },
+
+  songbook: {
+    eyebrow: "Répertoire",
+    title: "Le répertoire",
+    intro:
+      "Des morceaux classés par niveau, du plus simple au plus complet. Chacun s'arrête à chaque note jusqu'à ce que vous la jouiez.",
+    all: "Tous les niveaux",
+    level: "Niveau {{level}}",
+    notes: "{{count}} notes",
+    new: "Nouveau",
+    best: "Record {{percent}} %",
+    back: "← Répertoire",
+    categoryChildren: "Chansons",
+    categoryTraditional: "Traditionnel",
+    categoryClassical: "Classique",
+    categoryChristmas: "Noël",
   },
 
   learn: {

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import {
   Annotation,
+  Dot,
   Formatter,
   GhostNote,
   Renderer,
@@ -24,8 +25,21 @@ type Props = {
   caption?: string;
   /** cap the horizontal step between notes (px); keeps short systems from stretching */
   maxNoteWidth?: number;
+  /** length of each note in beats (4 = whole note); omit for straight quarter notes */
+  durations?: number[];
   className?: string;
 };
+
+/** Beats -> VexFlow duration. Values are the simplified ones used by the songbook. */
+function durationFor(beats: number): { duration: string; dotted: boolean } {
+  if (beats >= 4) return { duration: "w", dotted: false };
+  if (beats >= 3) return { duration: "h", dotted: true };
+  if (beats >= 2) return { duration: "h", dotted: false };
+  if (beats >= 1.5) return { duration: "q", dotted: true };
+  if (beats >= 1) return { duration: "q", dotted: false };
+  if (beats >= 0.75) return { duration: "8", dotted: true };
+  return { duration: "8", dotted: false };
+}
 
 export function Staff({
   notes,
@@ -35,11 +49,13 @@ export function Staff({
   names,
   caption,
   maxNoteWidth,
+  durations,
   className = "",
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const key = notes.join(",");
   const namesKey = names?.join(",") ?? "";
+  const durationsKey = durations?.join(",") ?? "";
 
   useEffect(() => {
     const element = host.current;
@@ -47,6 +63,7 @@ export function Staff({
     let frame = 0;
     const noteList = key ? key.split(",").map(Number) : [];
     const nameList = namesKey ? namesKey.split(",") : undefined;
+    const durationList = durationsKey ? durationsKey.split(",").map(Number) : undefined;
 
     const draw = () => {
       // Cap the drawing width so a single note doesn't stretch across a huge card.
@@ -70,12 +87,16 @@ export function Staff({
       if (noteList.length === 1) tickables.push(new GhostNote("h"));
 
       noteList.forEach((midi, index) => {
+        const beats = durationList?.[index] ?? 1;
+        const { duration, dotted } = durationFor(beats);
         const note = new StaveNote({
           keys: [midiToVexKey(midi)],
-          duration: "q",
+          duration,
           clef,
           autoStem: true,
         });
+
+        if (dotted) Dot.buildAndAttach([note], { all: true });
 
         if (index === highlight) {
           note.setStyle({ fillStyle: "#e6b566", strokeStyle: "#e6b566" });
@@ -91,7 +112,10 @@ export function Staff({
         tickables.push(note);
       });
 
-      const voice = new Voice({ numBeats: Math.max(4, tickables.length), beatValue: 4 });
+      const totalBeats = durationList
+        ? durationList.reduce((sum, beats) => sum + beats, 0)
+        : tickables.length;
+      const voice = new Voice({ numBeats: Math.max(4, Math.ceil(totalBeats)), beatValue: 4 });
       voice.setMode(Voice.Mode.SOFT);
       voice.addTickables(tickables);
       const available = width - (noteList.length === 1 ? 190 : 130);
@@ -114,7 +138,7 @@ export function Staff({
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [key, clef, height, highlight, namesKey, maxNoteWidth]);
+  }, [key, clef, height, highlight, namesKey, maxNoteWidth, durationsKey]);
 
   return (
     <figure className={className}>

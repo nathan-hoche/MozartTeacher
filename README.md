@@ -8,7 +8,7 @@ Your piano talks to the app through the laptop microphone: you play a note, the 
 
 - **8-lesson path** — finding C → the musical alphabet → the staff → reading treble clef → rhythm → bass clef → two hands → a first piece.
 - **Sight-reading drill** (`/reading`) — a note appears on a staff; you play it. Tracks accuracy and reaction time per note and re-weights weak notes into the next round.
-- **Play-along** (`/play`) — Ode to Joy and Hot Cross Buns in wait mode: the music stops at every note until you play it.
+- **Songbook** (`/play`) — nine graded pieces (Hot Cross Buns → When the Saints), filtered by level, each with a per-song record. Wait mode stops at every note until you play it; the score shows real note lengths (half notes, dotted notes).
 - **Metronome** — Tone.js clock, 40–168 bpm, accented downbeat.
 - **Audio setup** (`/setup`) — live pitch meter, middle-C check, troubleshooting.
 - **Progress** — stored in `localStorage`: per-note accuracy, lesson completion, day streak.
@@ -46,7 +46,8 @@ lib/
   engine.ts        singleton audio engine: Tone sampler, metronome, mic + pitchy,
                    and the frame→note-onset tracker
   music.ts         note math: midi ↔ name ↔ frequency ↔ VexFlow key, keyboard geometry
-  curriculum.ts    lesson + piece content, bilingual (Localized = { fr, en })
+  curriculum.ts    lesson + piece content, bilingual (Localized = { fr, en });
+                   pieces carry level, category, tempo and note durations
   progress.ts      localStorage store (useSyncExternalStore), adaptive note picking
   hooks.ts         useEngineState / useLivePitch / useNoteListener / useComputerKeyboard
   i18n/
@@ -96,6 +97,8 @@ list every missing key), and add the strings to `curriculum.ts`.
 ## Known limits
 
 - **Monophonic.** One note at a time; chords are rejected as ambiguous. Fast passagework is fine, simultaneous notes are not.
+- **Right hand only.** Songbook arrangements are simplified melodies; there is no left-hand part yet.
+- **No rhythm grading.** The score prints note lengths, but wait mode ignores timing; the metronome is a separate tool.
 - **No rhythm scoring yet.** The metronome teaches pulse, but notes are not graded on timing.
 - Very low notes (below ~C3) are less reliable on a laptop mic — the fundamental gets weak.
 - The app's own piano sound can be picked up by the mic; use headphones for reference tones.
@@ -103,6 +106,6 @@ list every missing key), and add the strings to `curriculum.ts`.
 ## Next
 
 1. Rhythm drill: onset detection + beat grid, graded attacks.
-2. Basic Pitch (or MIDI) for chords and hands-together pieces.
-3. Ear training (interval, chord quality) and a sight-reading mode with timed bars.
-4. Spaced repetition across sessions, not just within one.
+2. Left-hand parts and hands-together arrangements, then Basic Pitch/MIDI for chords.
+3. Timed play-along (the piece moves on without waiting) and bar lines in the score.
+4. Ear training (intervals, chord quality) and spaced repetition across sessions.

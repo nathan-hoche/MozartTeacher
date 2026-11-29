@@ -16,9 +16,14 @@ import { pick } from "@/lib/i18n/config";
 import { recordAnswer, recordSession } from "@/lib/progress";
 import type { Piece } from "@/lib/curriculum";
 
-const SYSTEMS = 8;
 
-export function PlayAlong({ piece }: { piece: Piece }) {
+export function PlayAlong({
+  piece,
+  showHeading = true,
+}: {
+  piece: Piece;
+  showHeading?: boolean;
+}) {
   const { mic } = useEngineState();
   const { t } = useTranslation();
   const locale = useLocale();
@@ -40,9 +45,24 @@ export function PlayAlong({ piece }: { piece: Piece }) {
 
   const midis = piece.notes.map((entry) => entry.midi);
 
-  const systems: { start: number; midis: number[] }[] = [];
-  for (let start = 0; start < midis.length; start += SYSTEMS) {
-    systems.push({ start, midis: midis.slice(start, start + SYSTEMS) });
+  // Two bars per line, so durations and phrase boundaries stay readable.
+  const systems: { start: number; notes: { midi: number; beats: number }[] }[] = [];
+  {
+    let current: { start: number; notes: { midi: number; beats: number }[] } = {
+      start: 0,
+      notes: [],
+    };
+    let beats = 0;
+    piece.notes.forEach((entry, noteIndex) => {
+      current.notes.push(entry);
+      beats += entry.beats;
+      if (beats >= 8 && noteIndex < piece.notes.length - 1) {
+        systems.push(current);
+        current = { start: noteIndex + 1, notes: [] };
+        beats = 0;
+      }
+    });
+    if (current.notes.length > 0) systems.push(current);
   }
 
   const range = snapToWhiteRange(Math.min(...midis) - 2, Math.max(...midis) + 2);
@@ -139,20 +159,21 @@ export function PlayAlong({ piece }: { piece: Piece }) {
       {systems.map((system, systemIndex) => (
         <Staff
           key={systemIndex}
-          notes={system.midis}
+          notes={system.notes.map((entry) => entry.midi)}
+          durations={system.notes.map((entry) => entry.beats)}
           clef="treble"
           height={125}
           maxNoteWidth={95}
           highlight={
             highlight !== undefined &&
             highlight >= system.start &&
-            highlight < system.start + system.midis.length
+            highlight < system.start + system.notes.length
               ? highlight - system.start
               : undefined
           }
           names={
             showNames
-              ? system.midis.map((midi) => pitchClassLabel(midi % 12, format))
+              ? system.notes.map((entry) => pitchClassLabel(entry.midi % 12, format))
               : undefined
           }
         />
@@ -163,14 +184,18 @@ export function PlayAlong({ piece }: { piece: Piece }) {
   if (phase === "ready") {
     return (
       <div className="card p-7 sm:p-8">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-brass">
-          {pick(piece.composer, locale)}
-        </p>
-        <h2 className="display mt-2 text-3xl text-ivory">{title}</h2>
-        <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
-          {pick(piece.hint, locale)}
-        </p>
-        <div className="mt-6">{renderScore()}</div>
+        {showHeading ? (
+          <>
+            <p className="text-[11px] uppercase tracking-[0.18em] text-brass">
+              {pick(piece.composer, locale)}
+            </p>
+            <h2 className="display mt-2 text-3xl text-ivory">{title}</h2>
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
+              {pick(piece.hint, locale)}
+            </p>
+          </>
+        ) : null}
+        <div className={showHeading ? "mt-6" : ""}>{renderScore()}</div>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button type="button" className="btn btn-primary" onClick={reset}>
             {t("player.start")}

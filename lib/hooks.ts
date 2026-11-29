@@ -38,6 +38,15 @@ export function useLevel(): number {
   return level;
 }
 
+/** Energy attacks (claps, key presses) — used by the rhythm trainer. */
+export function useOnsetListener(handler: (at: number) => void) {
+  const ref = useRef(handler);
+  useEffect(() => {
+    ref.current = handler;
+  });
+  useEffect(() => getEngine().onOnset((at) => ref.current(at)), []);
+}
+
 /** Subscribe to note onsets; the handler can change on every render safely. */
 export function useNoteListener(handler: (event: NoteEvent) => void) {
   const ref = useRef(handler);

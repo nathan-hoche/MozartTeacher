@@ -134,6 +134,7 @@ export default function ReadingPage() {
         key={`${presetId}-${exactOctave}-${length}`}
         config={config}
         sessionId="free-reading"
+        sessionKind="reading"
       />
     </div>
   );

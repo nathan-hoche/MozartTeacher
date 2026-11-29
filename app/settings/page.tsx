@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { NoteFormatPicker } from "@/components/NoteFormatPicker";
+import { PracticeLog } from "@/components/PracticeLog";
 import { resetProgress, useProgress } from "@/lib/progress";
 
 export default function SettingsPage() {
@@ -76,6 +77,10 @@ export default function SettingsPage() {
             </>
           )}
         </div>
+      </section>
+
+      <section className="card p-6 sm:p-7">
+        <PracticeLog limit={50} showLink={false} />
       </section>
 
       <section className="card flex flex-wrap items-center justify-between gap-4 p-6 sm:p-7">

@@ -54,6 +54,9 @@ class Engine {
   private frameSubs = new Set<(frame: PitchFrame | null) => void>();
   private noteSubs = new Set<(event: NoteEvent) => void>();
   private levelSubs = new Set<(rms: number) => void>();
+  private onsetSubs = new Set<(at: number) => void>();
+  private lastEnergyOnsetAt = 0;
+  private rmsBaseline = 0;
 
   private sampler: Tone.Sampler | null = null;
   private synth: Tone.PolySynth | null = null;
@@ -113,6 +116,14 @@ class Engine {
     this.levelSubs.add(cb);
     return () => {
       this.levelSubs.delete(cb);
+    };
+  }
+
+  /** Energy attacks (claps, key presses) for the rhythm trainer. */
+  onOnset(cb: (at: number) => void) {
+    this.onsetSubs.add(cb);
+    return () => {
+      this.onsetSubs.delete(cb);
     };
   }
 
@@ -197,8 +208,12 @@ class Engine {
     this.beatIndex = 0;
     const clock = new Tone.Clock((time) => {
       const beat = this.beatIndex % beatsPerBar;
+      const count = this.beatIndex;
       this.click(beat === 0, time);
-      Tone.getDraw().schedule(() => onBeat(beat, this.beatIndex), time);
+      // UI callbacks go through a timer aligned to the audio clock: Tone's draw
+      // loop can drop events when the tab is throttled (and read a stale index).
+      const delay = Math.max(0, (time - Tone.now()) * 1000);
+      window.setTimeout(() => onBeat(beat, count), delay);
       this.beatIndex++;
     }, bpm / 60);
     clock.start();
@@ -302,6 +317,16 @@ class Engine {
     for (let i = 0; i < buffer.length; i++) sum += buffer[i] * buffer[i];
     const rms = Math.sqrt(sum / buffer.length);
     this.levelSubs.forEach((cb) => cb(rms));
+
+    if (
+      rms > 0.012 &&
+      rms > this.rmsBaseline * 1.8 &&
+      now - this.lastEnergyOnsetAt > 140
+    ) {
+      this.lastEnergyOnsetAt = now;
+      this.onsetSubs.forEach((cb) => cb(now));
+    }
+    this.rmsBaseline = this.rmsBaseline * 0.85 + rms * 0.15;
 
     const [freq, clarity] = detector.findPitch(buffer, analyser.context.sampleRate);
 

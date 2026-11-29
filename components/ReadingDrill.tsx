@@ -20,6 +20,7 @@ import { getProgress, pickNote, recordAnswer, recordSession, useProgress } from 
 type Props = {
   config: DrillConfig;
   sessionId: string;
+  sessionKind?: "lesson" | "reading";
   nextHref?: string;
   nextLabel?: string;
 };
@@ -52,7 +53,13 @@ function rangeFor(pool: number[]) {
   return snapToWhiteRange(Math.min(...pool) - 2, Math.max(...pool) + 2);
 }
 
-export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) {
+export function ReadingDrill({
+  config,
+  sessionId,
+  sessionKind = "lesson",
+  nextHref,
+  nextLabel,
+}: Props) {
   const { mic } = useEngineState();
   const progress = useProgress();
   const { t } = useTranslation();
@@ -99,7 +106,10 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
   useEffect(() => {
     if (phase === "done") {
       const total = stats.correct + stats.wrong;
-      recordSession(sessionId, total > 0 ? stats.correct / total : 0);
+      recordSession(sessionId, total > 0 ? stats.correct / total : 0, {
+        kind: sessionKind,
+        notes: queue.length,
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);

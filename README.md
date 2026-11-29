@@ -8,7 +8,12 @@ Your piano talks to the app through the laptop microphone: you play a note, the 
 
 - **8-lesson path** — finding C → the musical alphabet → the staff → reading treble clef → rhythm → bass clef → two hands → a first piece.
 - **Sight-reading drill** (`/reading`) — a note appears on a staff; you play it. Tracks accuracy and reaction time per note and re-weights weak notes into the next round.
-- **Songbook** (`/play`) — nine graded pieces (Hot Cross Buns → When the Saints), filtered by level, each with a per-song record. Wait mode stops at every note until you play it; the score shows real note lengths (half notes, dotted notes).
+- **Songbook** (`/play`) — 13 graded pieces (Hot Cross Buns → Für Elise), filtered by level, each with a per-song record. Wait mode stops at every note until you play it; tempo mode follows the metronome and grades each note. The score shows real note lengths (half notes, dotted notes).
+- **Left hand** — pieces with a bass part get a hand switch (right/left) and a "hear both hands" demo. Detection is monophonic, so hands are practised one at a time.
+- **Custom songs** — paste any melody (`C4:1 D4:1 E4:2`) on `/play` to add it to your own songbook; stored in `localStorage`, never in the repo.
+- **Rhythm trainer** (`/rhythm`) — metronome, mic onset detection (or space bar), early/late scoring per beat.
+- **Ear training** (`/ear`) — play back a note, or name an interval.
+- **Practice log** — every session (lesson, reading, piece, rhythm, ear) is timestamped on the home page and in settings.
 - **Metronome** — Tone.js clock, 40–168 bpm, accented downbeat.
 - **Audio setup** (`/setup`) — live pitch meter, middle-C check, troubleshooting.
 - **Progress** — stored in `localStorage`: per-note accuracy, lesson completion, day streak.
@@ -46,9 +51,12 @@ lib/
   engine.ts        singleton audio engine: Tone sampler, metronome, mic + pitchy,
                    and the frame→note-onset tracker
   music.ts         note math: midi ↔ name ↔ frequency ↔ VexFlow key, keyboard geometry
+  notes.ts         note-name formats (letters / solfège / numbers)
+  custom-pieces.ts localStorage song importer (parse "C4:1", persist, delete)
   curriculum.ts    lesson + piece content, bilingual (Localized = { fr, en });
                    pieces carry level, category, tempo and note durations
-  progress.ts      localStorage store (useSyncExternalStore), adaptive note picking
+  progress.ts      localStorage store (useSyncExternalStore): per-note stats,
+                   sessions log, adaptive note picking
   hooks.ts         useEngineState / useLivePitch / useNoteListener / useComputerKeyboard
   i18n/
     config.ts      locales, cookie name, Localized type, pick()
@@ -97,8 +105,9 @@ list every missing key), and add the strings to `curriculum.ts`.
 ## Known limits
 
 - **Monophonic.** One note at a time; chords are rejected as ambiguous. Fast passagework is fine, simultaneous notes are not.
-- **Right hand only.** Songbook arrangements are simplified melodies; there is no left-hand part yet.
-- **No rhythm grading.** The score prints note lengths, but wait mode ignores timing; the metronome is a separate tool.
+- **Hands are practised separately.** The mic hears one note at a time, so two-hand pieces expose a hand switch plus a both-hands demo; they are not graded together.
+- **Tempo mode grades pitch in a window, not micro-timing.** Rhythm is scored separately in `/rhythm`.
+- **No copyrighted songs.** Disney/pop melodies are protected; the importer lets you add them locally for personal use.
 - **No rhythm scoring yet.** The metronome teaches pulse, but notes are not graded on timing.
 - Very low notes (below ~C3) are less reliable on a laptop mic — the fundamental gets weak.
 - The app's own piano sound can be picked up by the mic; use headphones for reference tones.

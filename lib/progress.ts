@@ -17,12 +17,26 @@ export type LessonProgress = {
   completed: boolean;
 };
 
+export type SessionKind = "lesson" | "reading" | "piece" | "rhythm" | "ear";
+
+export type PracticeSession = {
+  at: number;
+  kind: SessionKind;
+  /** lesson / piece slug, or the tool id ("rhythm", "ear-note", ...) */
+  id: string;
+  accuracy: number;
+  notes: number;
+  /** optional display name (custom pieces, tools) */
+  label?: string;
+};
+
 export type Progress = {
   notes: Record<string, NoteStat>;
   lessons: Record<string, LessonProgress>;
   days: string[];
   totalCorrect: number;
   totalAttempts: number;
+  sessions: PracticeSession[];
 };
 
 const STORAGE_KEY = "mozart-teacher.progress.v1";
@@ -33,6 +47,7 @@ const EMPTY: Progress = {
   days: [],
   totalCorrect: 0,
   totalAttempts: 0,
+  sessions: [],
 };
 
 let cache: Progress | null = null;
@@ -103,9 +118,21 @@ export function recordAnswer(midi: number, correct: boolean, ms?: number) {
   write(next);
 }
 
-export function recordSession(lessonSlug: string, accuracy: number) {
+export function recordSession(
+  lessonSlug: string,
+  accuracy: number,
+  options: { kind?: SessionKind; notes?: number; label?: string } = {},
+) {
   const current = read();
   const prev = current.lessons[lessonSlug] ?? { sessions: 0, bestAccuracy: 0, lastAt: 0, completed: false };
+  const entry: PracticeSession = {
+    at: Date.now(),
+    kind: options.kind ?? "lesson",
+    id: lessonSlug,
+    accuracy,
+    notes: options.notes ?? 0,
+    label: options.label,
+  };
   const next: Progress = {
     ...current,
     lessons: {
@@ -117,6 +144,7 @@ export function recordSession(lessonSlug: string, accuracy: number) {
         completed: accuracy >= 0.75 || prev.completed,
       },
     },
+    sessions: [entry, ...current.sessions].slice(0, 200),
     days: current.days.includes(today()) ? current.days : [...current.days, today()].slice(-400),
   };
   write(next);
@@ -136,7 +164,7 @@ export function markLessonComplete(slug: string) {
 }
 
 export function resetProgress() {
-  write({ ...EMPTY, notes: {}, lessons: {}, days: [] });
+  write({ ...EMPTY, notes: {}, lessons: {}, days: [], sessions: [] });
 }
 
 export function noteAccuracy(progress: Progress, midi: number): number | null {

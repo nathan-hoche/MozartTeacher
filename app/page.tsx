@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Keyboard } from "@/components/Keyboard";
 import { EnableMic, MicMeter } from "@/components/Mic";
 import { PathList } from "@/components/PathList";
+import { PracticeLog } from "@/components/PracticeLog";
 import { LESSONS } from "@/lib/curriculum";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
@@ -112,23 +113,46 @@ export default function Home() {
       <PathList />
 
       {/* ----------------------------------------------------------- tools */}
-      <section className="grid gap-4 md:grid-cols-3">
-        <Link href="/reading" className="card group p-6 transition-colors hover:border-brass/40">
-          <h3 className="display text-xl text-ivory">{t("home.toolReadingTitle")}</h3>
-          <p className="mt-2 text-sm leading-relaxed text-muted">{t("home.toolReadingText")}</p>
-          <span className="mt-4 inline-block text-xs text-brass">{t("home.toolReadingCta")}</span>
-        </Link>
-        <Link href="/play" className="card group p-6 transition-colors hover:border-brass/40">
-          <h3 className="display text-xl text-ivory">{t("home.toolPlayTitle")}</h3>
-          <p className="mt-2 text-sm leading-relaxed text-muted">{t("home.toolPlayText")}</p>
-          <span className="mt-4 inline-block text-xs text-brass">{t("home.toolPlayCta")}</span>
-        </Link>
-        <Link href="/setup" className="card group p-6 transition-colors hover:border-brass/40">
-          <h3 className="display text-xl text-ivory">{t("home.toolSetupTitle")}</h3>
-          <p className="mt-2 text-sm leading-relaxed text-muted">{t("home.toolSetupText")}</p>
-          <span className="mt-4 inline-block text-xs text-brass">{t("home.toolSetupCta")}</span>
-        </Link>
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          {
+            href: "/play",
+            title: t("home.toolPlayTitle"),
+            text: t("home.toolPlayText"),
+            cta: t("home.toolPlayCta"),
+          },
+          {
+            href: "/reading",
+            title: t("home.toolReadingTitle"),
+            text: t("home.toolReadingText"),
+            cta: t("home.toolReadingCta"),
+          },
+          {
+            href: "/rhythm",
+            title: t("home.toolRhythmTitle"),
+            text: t("home.toolRhythmText"),
+            cta: t("home.toolRhythmCta"),
+          },
+          {
+            href: "/ear",
+            title: t("home.toolEarTitle"),
+            text: t("home.toolEarText"),
+            cta: t("home.toolEarCta"),
+          },
+        ].map((tool) => (
+          <Link
+            key={tool.href}
+            href={tool.href}
+            className="card group flex flex-col p-6 transition-colors hover:border-brass/40"
+          >
+            <h3 className="display text-xl text-ivory">{tool.title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{tool.text}</p>
+            <span className="mt-auto pt-4 text-xs text-brass">{tool.cta}</span>
+          </Link>
+        ))}
       </section>
+
+      <PracticeLog limit={5} />
 
       {/* ----------------------------------------------------------- stats */}
       <section className="grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-panel/60">

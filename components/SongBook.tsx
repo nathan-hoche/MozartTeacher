@@ -109,7 +109,7 @@ function AddPieceForm({
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             className="mt-1 w-full rounded-lg border border-line bg-ink-2 px-3 py-2 text-sm text-ivory outline-none focus:border-brass/60"
-            placeholder="Ma chanson"
+            placeholder={t("importPiece.titleExample")}
           />
         </label>
         <label className="block text-xs text-muted">

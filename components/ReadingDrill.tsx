@@ -9,7 +9,7 @@ import { MicMeter, EnableMic } from "@/components/Mic";
 import { getEngine } from "@/lib/engine";
 import { useComputerKeyboard, useEngineState, useNoteListener } from "@/lib/hooks";
 import { pitchClass, snapToWhiteRange } from "@/lib/music";
-import { formatNote } from "@/lib/notes";
+import { formatNote, formatPitchClasses, pitchClassLabel } from "@/lib/notes";
 import { useNoteFormat } from "@/components/NoteFormatProvider";
 import { distanceText } from "@/lib/i18n/format";
 import { useLocale } from "@/lib/i18n/client";
@@ -65,6 +65,8 @@ export function ReadingDrill({
   const { t } = useTranslation();
   const locale = useLocale();
   const format = useNoteFormat();
+  const middleC = formatNote(60, format);
+  const whiteScale = formatPitchClasses([60, 62, 64, 65, 67, 69, 71], format, ", ");
   const [phase, setPhase] = useState<"ready" | "playing" | "done">("ready");
   const [queue, setQueue] = useState<number[]>([]);
   const [index, setIndex] = useState(0);
@@ -224,7 +226,15 @@ export function ReadingDrill({
 
   // ------------------------------------------------------------- done
   if (phase === "done") {
-    const weak = stats.misses.length > 0 ? stats.misses[stats.misses.length - 1] : null;
+    // "Weakest" = the note missed most often in this round, not just the last miss.
+    const missCounts = new Map<number, number>();
+    for (const midi of stats.misses) {
+      missCounts.set(midi, (missCounts.get(midi) ?? 0) + 1);
+    }
+    let weak: number | null = null;
+    for (const [midi, count] of missCounts) {
+      if (weak === null || count > (missCounts.get(weak) ?? 0)) weak = midi;
+    }
     return (
       <div className="card rise mx-auto max-w-2xl p-8">
         <p className="text-[11px] uppercase tracking-[0.18em] text-brass">
@@ -432,7 +442,14 @@ export function ReadingDrill({
           <p className="mb-2 text-[11px] uppercase tracking-[0.14em] text-brass">
             {t("drill.readingTip")}
           </p>
-          <p>{config.mode === "staff" ? t("drill.tipStaff") : t("drill.tipPlay")}</p>
+          <p>
+            {config.mode === "staff"
+              ? t("drill.tipStaff", { note: middleC })
+              : t("drill.tipPlay", {
+                  note: pitchClassLabel(0, format),
+                  scale: whiteScale,
+                })}
+          </p>
         </div>
 
         <div className="card p-5">

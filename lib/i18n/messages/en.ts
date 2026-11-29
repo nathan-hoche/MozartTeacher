@@ -58,7 +58,7 @@ export const en: Messages = {
     hero2: "a secret code.",
     hero3: "It isn't.",
     intro:
-      "Eight short lessons take you from finding middle C to playing your first melody. The app listens through your microphone, so you practise on your real piano — no MIDI cable, no guesswork, no teacher required.",
+      "Eight short lessons take you from finding the note in the middle of the keyboard to playing your first melody. The app listens through your microphone, so you practise on your real piano — no MIDI cable, no guesswork, no teacher required.",
     startLesson: "Start: {{title}}",
     continueLesson: "Continue: {{title}}",
     tryReading: "Try reading a note",
@@ -66,9 +66,10 @@ export const en: Messages = {
     progressLine_one: "{{completed}} of {{total}} lessons complete · {{count}} day streak",
     progressLine_other: "{{completed}} of {{total}} lessons complete · {{count}} day streak",
     noMic: "No microphone? The computer keyboard works as a fallback:",
-    keyboardLegend: "= C D E F G A B C",
+    keyboardLegend: "= {{names}}",
     mapTitle: "Your piano map",
-    mapText: "Every C is just left of a group of two black keys. Click a key to hear it.",
+    mapText:
+      "Every {{note}} is just left of a group of two black keys. Click a key to hear it.",
     mapLink: "Lesson 1: find your way around →",
     toolReadingTitle: "Sight-reading drill",
     toolReadingText:
@@ -174,9 +175,9 @@ export const en: Messages = {
     best: "Best",
     readingTip: "Reading tip",
     tipStaff:
-      "Don't guess by shape. Anchor on a note you know — middle C, or the nearest line — then count up one step for each line or space.",
+      "Don't guess by shape. Anchor on a note you know — {{note}}, or the nearest line — then count up one step for each line or space.",
     tipPlay:
-      "Find a group of two black keys. C is the white key just to the left. Then walk up the white keys: C, D, E, F, G, A, B.",
+      "Find a group of two black keys. {{note}} is the white key just to the left. Then walk up the white keys: {{scale}}.",
     yourNotes: "Your notes",
     correct: "Yes — {{note}}",
     wrong: "You played {{played}}. The answer is {{target}} — {{distance}}.",
@@ -238,16 +239,16 @@ export const en: Messages = {
     intro:
       "Notes appear one at a time. Play each one on your piano and the app tells you what it heard. It quietly tracks which notes you miss or hesitate on, and brings those back more often.",
     range: "Range",
-    trebleOctave: "Treble · C4–C5",
+    trebleOctave: "Treble · one octave",
     trebleOctaveNote: "the beginner range",
     trebleLines: "Treble · lines",
-    trebleLinesNote: "E G B D F",
+    trebleLinesNote: "the lines of the staff",
     trebleSpaces: "Treble · spaces",
-    trebleSpacesNote: "F A C E",
-    bassOctave: "Bass · C3–C4",
+    trebleSpacesNote: "the spaces of the staff",
+    bassOctave: "Bass · one octave",
     bassOctaveNote: "left-hand range",
     bassLines: "Bass · lines",
-    bassLinesNote: "G B D F A",
+    bassLinesNote: "the lines of the staff",
     exactOctave: "Require the exact octave",
     roundLength: "Round length",
   },
@@ -353,6 +354,7 @@ export const en: Messages = {
     format:
       "Format: C4:1 D4:1 E4:2 — a note and its length in beats, separated by spaces or commas. Sharps: C#4.",
     titleField: "Title",
+    titleExample: "My song",
     composerField: "Artist or composer (optional)",
     bpmField: "Tempo (bpm)",
     notesField: "Right hand",
@@ -366,6 +368,7 @@ export const en: Messages = {
     errorToken: "Unreadable note: “{{token}}”.",
     showForm: "Add a song",
     local: "local",
+    notFound: "This song is no longer available in this browser.",
     hint: "Locally added song. Play it at whatever speed you need.",
   },
 
@@ -418,7 +421,7 @@ export const en: Messages = {
     solfegeDesc: "do, ré, mi… the French system.",
     numbersName: "Numbers",
     numbersDesc: "1 = C, 2 = D… octave as a superscript.",
-    octaveNote: "The digit is the octave: 4 is middle C (C4).",
+    octaveNote: "The digit is the octave: 4 is {{note}}.",
     languageTitle: "Language",
     languageText:
       "The interface and lessons are available in French and English. French is the default.",
@@ -448,11 +451,11 @@ export const en: Messages = {
     step3Text:
       "Detection is monophonic: single notes are rock solid, chords are not (yet). Let each note ring for about half a second.",
     liveTitle: "Live check",
-    liveText: "Play middle C on your piano. The card should show C4.",
-    hearC4: "♪ Hear a reference C4",
+    liveText: "Play the note in the middle of the keyboard. The card should show {{note}}.",
+    hearC4: "♪ Hear a reference {{note}}",
     lastNote: "Last note heard",
-    ready: "That's middle C — you're ready.",
-    wrong: "Not C4. Try the white key left of a group of two black keys.",
+    ready: "That's {{note}} — you're ready.",
+    wrong: "Not {{note}}. Try the white key left of a group of two black keys.",
     waiting: "Waiting for you to play…",
     micOff: "Microphone is off.",
     engineTitle: "Audio engine",
@@ -476,7 +479,7 @@ export const en: Messages = {
     troubleTitle: "If it isn't hearing you",
     troubleQ1: "It shows the wrong note, usually one octave off",
     troubleA1:
-      "Low notes have weak fundamentals, so the detector can lock onto a harmonic. Play closer to the laptop, or play an octave higher while practising. C4–C6 is the most reliable range.",
+      "Low notes have weak fundamentals, so the detector can lock onto a harmonic. Play closer to the laptop, or play an octave higher while practising. {{range}} is the most reliable range.",
     troubleQ2: "The meter stays flat",
     troubleA2:
       "Check the browser prompt was accepted, that no other app is using the mic, and that the input isn't muted in your system sound settings.",

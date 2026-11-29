@@ -50,6 +50,9 @@ export default function RhythmPage() {
     runningRef.current = false;
   }, []);
 
+  // The engine lives outside React, so stopping on unmount is not automatic.
+  useEffect(() => stop, [stop]);
+
   const finish = useCallback(() => {
     stop();
     const times = beatTimes.current;

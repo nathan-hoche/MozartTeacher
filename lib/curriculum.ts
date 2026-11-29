@@ -708,8 +708,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "La musique n'utilise que sept lettres : A, B, C, D, E, F, G. Après G, on revient à A. Il n'y a pas de H. En français, on dit do, ré, mi, fa, sol, la, si : do = C, ré = D, mi = E, fa = F, sol = G, la = A, si = B. L'appli affiche les lettres, que vous retrouverez dans la plupart des méthodes et des logiciels.",
-          en: "Music uses only seven letters: A, B, C, D, E, F, G. After G it goes straight back to A. There is no H.",
+          fr: "La musique n'utilise que sept lettres : A, B, C, D, E, F, G. Après G, on revient à A. Il n'y a pas de H. En français, on dit do, ré, mi, fa, sol, la, si : do = C, ré = D, mi = E, fa = F, sol = G, la = A, si = B. L'appli peut afficher les lettres, le solfège ou les chiffres : choisissez votre système dans les réglages.",
+          en: "Music uses only seven letters: A, B, C, D, E, F, G. After G it goes straight back to A. There is no H. The app can show letters, solfège or numbers — choose your system in settings.",
         },
       },
       {

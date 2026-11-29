@@ -6,15 +6,19 @@ import { Keyboard } from "@/components/Keyboard";
 import { EnableMic, MicMeter } from "@/components/Mic";
 import { PathList } from "@/components/PathList";
 import { PracticeLog } from "@/components/PracticeLog";
+import { useNoteFormat } from "@/components/NoteFormatProvider";
+import { COMPUTER_KEYS, COMPUTER_WHITE_KEYS } from "@/lib/computer-keys";
 import { LESSONS } from "@/lib/curriculum";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
+import { formatPitchClasses, pitchClassLabel } from "@/lib/notes";
 import { currentStreak, useProgress } from "@/lib/progress";
 
 export default function Home() {
   const progress = useProgress();
   const { t } = useTranslation();
   const locale = useLocale();
+  const format = useNoteFormat();
   const streak = currentStreak(progress);
   const accuracy =
     progress.totalAttempts > 0
@@ -25,6 +29,10 @@ export default function Home() {
     LESSONS[LESSONS.length - 1];
   const completed = LESSONS.filter((lesson) => progress.lessons[lesson.slug]?.completed).length;
   const nextTitle = pick(nextLesson.title, locale);
+  const keyboardLegend = formatPitchClasses(
+    COMPUTER_WHITE_KEYS.map((key) => COMPUTER_KEYS[key]),
+    format,
+  );
 
   return (
     <div className="space-y-20">
@@ -82,13 +90,13 @@ export default function Home() {
             <div className="mt-5 rounded-xl border border-line bg-ink-2/80 p-3">
               <p className="text-[11px] leading-relaxed text-muted">{t("home.noMic")}</p>
               <div className="mt-2 flex flex-wrap gap-1">
-                {["A", "S", "D", "F", "G", "H", "J", "K"].map((key) => (
+                {COMPUTER_WHITE_KEYS.map((key) => (
                   <span key={key} className="kbd">
-                    {key}
+                    {key.toUpperCase()}
                   </span>
                 ))}
                 <span className="ml-1 self-center text-[11px] text-muted">
-                  {t("home.keyboardLegend")}
+                  {t("home.keyboardLegend", { names: keyboardLegend })}
                 </span>
               </div>
             </div>
@@ -101,7 +109,9 @@ export default function Home() {
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="display text-2xl text-ivory">{t("home.mapTitle")}</h2>
-            <p className="mt-1 text-sm text-muted">{t("home.mapText")}</p>
+            <p className="mt-1 text-sm text-muted">
+              {t("home.mapText", { note: pitchClassLabel(0, format) })}
+            </p>
           </div>
           <Link href="/learn/find-c" className="text-xs text-brass hover:underline">
             {t("home.mapLink")}

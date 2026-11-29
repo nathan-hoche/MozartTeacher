@@ -58,7 +58,7 @@ export const fr = {
     hero2: "un code secret.",
     hero3: "Pas du tout.",
     intro:
-      "Huit courtes leçons vous emmènent de la découverte du do central à votre première mélodie. L'appli écoute via votre microphone : vous travaillez sur votre vrai piano — sans câble MIDI, sans deviner, sans professeur.",
+      "Huit courtes leçons vous emmènent de la découverte de la note du milieu du clavier à votre première mélodie. L'appli écoute via votre microphone : vous travaillez sur votre vrai piano — sans câble MIDI, sans deviner, sans professeur.",
     startLesson: "Commencer : {{title}}",
     continueLesson: "Continuer : {{title}}",
     tryReading: "Essayer de lire une note",
@@ -68,10 +68,10 @@ export const fr = {
     progressLine_other:
       "{{completed}} leçons sur {{total}} terminées · série de {{count}} jours",
     noMic: "Pas de microphone ? Le clavier de l'ordinateur fait office de secours :",
-    keyboardLegend: "= do ré mi fa sol la si do",
+    keyboardLegend: "= {{names}}",
     mapTitle: "La carte de votre piano",
     mapText:
-      "Chaque do est juste à gauche d'un groupe de deux touches noires. Cliquez sur une touche pour l'entendre.",
+      "Chaque {{note}} est juste à gauche d'un groupe de deux touches noires. Cliquez sur une touche pour l'entendre.",
     mapLink: "Leçon 1 : trouver ses repères →",
     toolReadingTitle: "Lecture de notes",
     toolReadingText:
@@ -179,9 +179,9 @@ export const fr = {
     best: "Record",
     readingTip: "Astuce de lecture",
     tipStaff:
-      "Ne devinez pas la forme. Ancrez-vous sur une note que vous connaissez — le do central, ou la ligne la plus proche — puis comptez un cran par ligne ou interligne.",
+      "Ne devinez pas la forme. Ancrez-vous sur une note que vous connaissez — {{note}}, ou la ligne la plus proche — puis comptez un cran par ligne ou interligne.",
     tipPlay:
-      "Trouvez un groupe de deux touches noires. do (C) est la touche blanche juste à gauche. Puis montez : do, ré, mi, fa, sol, la, si.",
+      "Trouvez un groupe de deux touches noires. {{note}} est la touche blanche juste à gauche. Puis montez les touches blanches : {{scale}}.",
     yourNotes: "Vos notes",
     correct: "Oui — {{note}}",
     wrong: "Vous avez joué {{played}}. La réponse est {{target}} — {{distance}}.",
@@ -243,16 +243,16 @@ export const fr = {
     intro:
       "Les notes apparaissent une par une. Jouez-les sur votre piano et l'appli vous dit ce qu'elle a entendu. Elle repère discrètement les notes que vous ratez ou sur lesquelles vous hésitez, et les fait revenir plus souvent.",
     range: "Plage",
-    trebleOctave: "Clé de sol · do4–do5",
+    trebleOctave: "Clé de sol · une octave",
     trebleOctaveNote: "la plage débutant",
     trebleLines: "Clé de sol · lignes",
-    trebleLinesNote: "mi sol si ré fa",
+    trebleLinesNote: "les lignes de la portée",
     trebleSpaces: "Clé de sol · interlignes",
-    trebleSpacesNote: "fa la do mi",
-    bassOctave: "Clé de fa · do3–do4",
+    trebleSpacesNote: "les interlignes de la portée",
+    bassOctave: "Clé de fa · une octave",
     bassOctaveNote: "plage main gauche",
     bassLines: "Clé de fa · lignes",
-    bassLinesNote: "sol si ré fa la",
+    bassLinesNote: "les lignes de la portée",
     exactOctave: "Exiger l'octave exacte",
     roundLength: "Longueur de la série",
   },
@@ -358,6 +358,7 @@ export const fr = {
     format:
       "Format : C4:1 D4:1 E4:2 — une note et sa durée en temps, séparées par des espaces ou des virgules. Dièses : C#4.",
     titleField: "Titre",
+    titleExample: "Ma chanson",
     composerField: "Artiste ou compositeur (facultatif)",
     bpmField: "Tempo (bpm)",
     notesField: "Main droite",
@@ -371,6 +372,7 @@ export const fr = {
     errorToken: "Note illisible : « {{token}} ».",
     showForm: "Ajouter un morceau",
     local: "local",
+    notFound: "Ce morceau n'est plus disponible dans ce navigateur.",
     hint: "Morceau ajouté localement. Jouez-le à la vitesse qui vous convient.",
   },
 
@@ -424,7 +426,7 @@ export const fr = {
     solfegeDesc: "do, ré, mi… la notation française.",
     numbersName: "Chiffres",
     numbersDesc: "1 = do, 2 = ré… l'octave en exposant.",
-    octaveNote: "Le chiffre indique l'octave : 4 correspond au do central (C4).",
+    octaveNote: "Le chiffre indique l'octave : 4 correspond à {{note}}.",
     languageTitle: "Langue",
     languageText:
       "L'interface et les leçons existent en français et en anglais. Le français est la langue par défaut.",
@@ -455,12 +457,12 @@ export const fr = {
     step3Text:
       "La détection est monophonique : les notes seules sont très fiables, les accords non (pour l'instant). Laissez chaque note sonner une demi-seconde.",
     liveTitle: "Test en direct",
-    liveText: "Jouez le do central sur votre piano. La carte doit afficher do4 (C4).",
-    hearC4: "♪ Écouter un C4 de référence",
+    liveText: "Jouez la note du milieu du clavier sur votre piano. La carte doit afficher {{note}}.",
+    hearC4: "♪ Écouter un {{note}} de référence",
     lastNote: "Dernière note entendue",
-    ready: "C'est bien le do central — vous pouvez commencer.",
+    ready: "C'est bien {{note}} — vous pouvez commencer.",
     wrong:
-      "Ce n'est pas do4 (C4). Essayez la touche blanche à gauche d'un groupe de deux touches noires.",
+      "Ce n'est pas {{note}}. Essayez la touche blanche à gauche d'un groupe de deux touches noires.",
     waiting: "En attente de votre note…",
     micOff: "Le microphone est coupé.",
     engineTitle: "Moteur audio",
@@ -484,7 +486,7 @@ export const fr = {
     troubleTitle: "S'il ne vous entend pas",
     troubleQ1: "Il affiche la mauvaise note, souvent une octave à côté",
     troubleA1:
-      "Les notes graves ont une fondamentale faible : le détecteur peut s'accrocher à un harmonique. Jouez plus près de l'ordinateur, ou une octave plus haut pendant l'exercice. C4–C6 est la zone la plus fiable.",
+      "Les notes graves ont une fondamentale faible : le détecteur peut s'accrocher à un harmonique. Jouez plus près de l'ordinateur, ou une octave plus haut pendant l'exercice. {{range}} est la zone la plus fiable.",
     troubleQ2: "Le niveau reste à zéro",
     troubleA2:
       "Vérifiez que la demande du navigateur a été acceptée, qu'aucune autre appli n'utilise le micro, et que l'entrée n'est pas coupée dans les réglages son du système.",

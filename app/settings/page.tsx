@@ -5,12 +5,15 @@ import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { NoteFormatPicker } from "@/components/NoteFormatPicker";
+import { useNoteFormat } from "@/components/NoteFormatProvider";
 import { PracticeLog } from "@/components/PracticeLog";
+import { formatNote } from "@/lib/notes";
 import { resetProgress, useProgress } from "@/lib/progress";
 
 export default function SettingsPage() {
   const { t } = useTranslation();
   const progress = useProgress();
+  const format = useNoteFormat();
   const [confirmReset, setConfirmReset] = useState(false);
 
   const accuracy =
@@ -30,7 +33,9 @@ export default function SettingsPage() {
         <h2 className="text-[15px] text-ivory">{t("settings.noteNamesTitle")}</h2>
         <p className="mt-1 text-sm text-muted">{t("settings.noteNamesText")}</p>
         <NoteFormatPicker />
-        <p className="mt-4 text-xs leading-relaxed text-muted">{t("settings.octaveNote")}</p>
+        <p className="mt-4 text-xs leading-relaxed text-muted">
+          {t("settings.octaveNote", { note: formatNote(60, format) })}
+        </p>
       </section>
 
       <section className="card flex flex-wrap items-center justify-between gap-4 p-6 sm:p-7">

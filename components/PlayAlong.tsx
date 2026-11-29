@@ -75,6 +75,9 @@ export function PlayAlong({
   const total = activeNotes.length;
   const note = activeNotes[index] ?? activeNotes[0];
   const title = pick(piece.title, locale);
+  const hint = piece.slug.startsWith("local-")
+    ? t("importPiece.hint")
+    : pick(piece.hint, locale);
   const midis = activeNotes.map((entry) => entry.midi);
   const systems = buildSystems(activeNotes);
 
@@ -109,7 +112,9 @@ export function PlayAlong({
   }, [clearTimers]);
 
   const advance = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
+      timer.current = null;
       const next = indexRef.current + 1;
       if (next >= activeNotes.length) {
         setPhase("done");
@@ -142,14 +147,19 @@ export function PlayAlong({
       setFeedback(null);
       const ms = Math.max(220, notes[i].beats * beatMs);
       tempoTimer.current = setTimeout(() => {
-        if (hitRef.current) {
+        const hit = hitRef.current;
+        if (hit) {
           setHits((value) => value + 1);
         } else {
           setErrors((value) => value + 1);
           recordAnswer(notes[i].midi, false);
+        }
+        // step() clears the feedback for the next note, so set the "missed"
+        // message after it — otherwise it is never visible.
+        step(i + 1);
+        if (!hit) {
           setFeedback(t("player.missed", { note: formatNote(notes[i].midi, format) }));
         }
-        step(i + 1);
       }, ms);
     };
 
@@ -197,6 +207,10 @@ export function PlayAlong({
         }
         return;
       }
+
+      // A correct answer starts a short transition; ignore stray retriggers
+      // until the next note is shown, so one note cannot be counted twice.
+      if (timer.current) return;
 
       if (midi === target.midi) {
         recordAnswer(target.midi, true);
@@ -295,7 +309,7 @@ export function PlayAlong({
             </p>
             <h2 className="display mt-2 text-3xl text-ivory">{title}</h2>
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
-              {pick(piece.hint, locale)}
+              {hint}
             </p>
           </>
         ) : null}
@@ -365,8 +379,15 @@ export function PlayAlong({
 
   // ------------------------------------------------------------- done
   if (phase === "done") {
+    const answered = hits + errors;
     const accuracy =
-      mode === "tempo" ? (total > 0 ? hits / total : 0) : total > 0 ? hits / total : 0;
+      mode === "tempo"
+        ? total > 0
+          ? hits / total
+          : 0
+        : answered > 0
+          ? hits / answered
+          : 0;
     return (
       <div className="card rise p-8 text-center">
         <p className="text-[11px] uppercase tracking-[0.18em] text-brass">

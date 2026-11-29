@@ -59,6 +59,25 @@ export function formatNote(midi: number, format: NoteFormat): string {
   return `${pitchClassLabel(pitchClass, format)}${octaveLabel(octave, format)}`;
 }
 
+/** Pitch-class names without octaves: [64, 67] -> "E G" | "mi sol" | "3 5". */
+export function formatPitchClasses(
+  midis: number[],
+  format: NoteFormat,
+  separator = " ",
+): string {
+  return midis.map((midi) => pitchClassLabel(midi, format)).join(separator);
+}
+
+/** Note range with octaves: 60, 72 -> "C4–C5" | "do4–do5" | "1⁴–1⁵". */
+export function formatRange(
+  low: number,
+  high: number,
+  format: NoteFormat,
+  separator = "–",
+): string {
+  return `${formatNote(low, format)}${separator}${formatNote(high, format)}`;
+}
+
 const LETTER_PITCH_CLASS: Record<string, number> = {
   C: 0,
   D: 2,

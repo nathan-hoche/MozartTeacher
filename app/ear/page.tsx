@@ -40,6 +40,7 @@ export default function EarPage() {
   const targetRef = useRef<number | null>(null);
   const phaseRef = useRef<Phase>("listening");
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // interval mode
   const [intervalId, setIntervalId] = useState<string | null>(null);
@@ -53,13 +54,18 @@ export default function EarPage() {
     timers.current.push(setTimeout(fn, ms));
   }, []);
 
-  useEffect(
-    () => () => {
-      timers.current.forEach(clearTimeout);
-      timers.current = [];
-    },
-    [],
-  );
+  const clearPlayback = useCallback(() => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  }, []);
+
+  const clearTimers = useCallback(() => {
+    clearPlayback();
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    advanceTimer.current = null;
+  }, [clearPlayback]);
+
+  useEffect(() => () => clearTimers(), [clearTimers]);
 
   const playMidi = useCallback((midi: number) => {
     getEngine().noteOn(midi, 1.1);
@@ -137,11 +143,10 @@ export default function EarPage() {
     if (!id) return;
     const choice = INTERVALS.find((entry) => entry.id === id);
     if (!choice) return;
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
+    clearPlayback();
     getEngine().noteOn(60, 0.9);
     later(() => getEngine().noteOn(60 + choice.semitones, 1.2), 720);
-  }, [later]);
+  }, [clearPlayback, later]);
 
   const answerInterval = useCallback(
     (id: string) => {
@@ -156,7 +161,8 @@ export default function EarPage() {
           t("ear.intervalWrong", { name: t(`ear.${intervalRef.current}`) }),
         );
       }
-      later(() => {
+      if (advanceTimer.current) clearTimeout(advanceTimer.current);
+      advanceTimer.current = setTimeout(() => {
         if (intervalRound >= TOTAL) {
           setIntervalPhase("done");
         } else {
@@ -165,7 +171,7 @@ export default function EarPage() {
         }
       }, 1100);
     },
-    [intervalPhase, intervalRound, later, newIntervalRound, t],
+    [intervalPhase, intervalRound, newIntervalRound, t],
   );
 
   useEffect(() => {
@@ -176,6 +182,7 @@ export default function EarPage() {
   }, [intervalPhase]);
 
   const startNoteGame = () => {
+    clearTimers();
     setRound(1);
     setCorrect(0);
     setPhase("listening");
@@ -183,6 +190,7 @@ export default function EarPage() {
   };
 
   const startIntervalGame = () => {
+    clearTimers();
     setIntervalRound(1);
     setIntervalCorrect(0);
     setIntervalPhase("listening");
@@ -190,8 +198,7 @@ export default function EarPage() {
   };
 
   const switchMode = (next: Mode) => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
+    clearTimers();
     setMode(next);
     if (next === "note") {
       if (phase !== "done") startNoteGame();
@@ -241,7 +248,7 @@ export default function EarPage() {
                 {t("ear.round", { current: round, total: TOTAL })}
               </span>
               <span className="font-mono text-xs text-muted">
-                {t("ear.score", { correct, total: round - (phase === "done" ? 0 : 1) })}
+                {t("ear.score", { correct, total: TOTAL })}
               </span>
             </div>
 
@@ -275,6 +282,7 @@ export default function EarPage() {
                 className="btn btn-quiet px-3 py-1.5 text-xs"
                 onClick={() => {
                   if (phase !== "done") {
+                    clearTimers();
                     setRevealed(true);
                     if (round >= TOTAL) setPhase("done");
                     else {
@@ -321,10 +329,7 @@ export default function EarPage() {
               {t("ear.round", { current: intervalRound, total: TOTAL })}
             </span>
             <span className="font-mono text-xs text-muted">
-              {t("ear.score", {
-                correct: intervalCorrect,
-                total: intervalRound - (intervalPhase === "done" ? 0 : 1),
-              })}
+              {t("ear.score", { correct: intervalCorrect, total: TOTAL })}
             </span>
           </div>
 

@@ -8,13 +8,15 @@ import { Keyboard } from "@/components/Keyboard";
 import { getEngine } from "@/lib/engine";
 import { useEngineState, useNoteListener } from "@/lib/hooks";
 import { micErrorText } from "@/lib/i18n/errors";
-import { formatNote } from "@/lib/notes";
+import { formatNote, formatRange } from "@/lib/notes";
 import { useNoteFormat } from "@/components/NoteFormatProvider";
 
 export default function SetupPage() {
   const { mic, piano, errorCode, sampleRate } = useEngineState();
   const { t } = useTranslation();
   const format = useNoteFormat();
+  const middleC = formatNote(60, format);
+  const reliableRange = formatRange(60, 84, format);
   const [heard, setHeard] = useState<number | null>(null);
 
   useNoteListener((event) => setHeard(event.midi));
@@ -55,7 +57,7 @@ export default function SetupPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="display text-2xl text-ivory">{t("setup.liveTitle")}</h2>
-            <p className="mt-1 text-sm text-muted">{t("setup.liveText")}</p>
+            <p className="mt-1 text-sm text-muted">{t("setup.liveText", { note: middleC })}</p>
           </div>
           <EnableMic compact />
         </div>
@@ -69,7 +71,7 @@ export default function SetupPage() {
                 className="btn btn-ghost px-3 py-1.5 text-xs"
                 onClick={() => getEngine().noteOn(60, 1.6)}
               >
-                {t("setup.hearC4")}
+                {t("setup.hearC4", { note: middleC })}
               </button>
             </div>
           </div>
@@ -89,9 +91,9 @@ export default function SetupPage() {
             </span>
             <span className={`mt-2 text-xs ${correct ? "text-sage" : "text-muted"}`}>
               {correct
-                ? t("setup.ready")
+                ? t("setup.ready", { note: middleC })
                 : heard
-                  ? t("setup.wrong")
+                  ? t("setup.wrong", { note: middleC })
                   : mic === "on"
                     ? t("setup.waiting")
                     : t("setup.micOff")}
@@ -163,7 +165,7 @@ export default function SetupPage() {
                 {t(`setup.troubleQ${index}`)}
               </summary>
               <p className="mt-2 pl-5 text-xs leading-relaxed text-muted">
-                {t(`setup.troubleA${index}`)}
+                {t(`setup.troubleA${index}`, { range: reliableRange })}
               </p>
             </details>
           ))}

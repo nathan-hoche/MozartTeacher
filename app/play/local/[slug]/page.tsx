@@ -28,7 +28,7 @@ export default function LocalPiecePage() {
   if (piece === null) {
     return (
       <div className="mx-auto max-w-xl space-y-4 py-16 text-center">
-        <p className="text-sm text-muted">{t("importPiece.confirmDelete")}</p>
+        <p className="text-sm text-muted">{t("importPiece.notFound")}</p>
         <Link href="/play" className="btn btn-ghost">
           {t("songbook.back")}
         </Link>

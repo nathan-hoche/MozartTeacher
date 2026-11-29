@@ -21,3 +21,6 @@ export function computerKeyFor(midi: number): string | null {
   }
   return null;
 }
+
+/** The white-key row, in order, used by the fallback keyboard legend. */
+export const COMPUTER_WHITE_KEYS = ["a", "s", "d", "f", "g", "h", "j", "k"] as const;

@@ -3,48 +3,66 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ReadingDrill } from "@/components/ReadingDrill";
-import { whiteKeysBetween } from "@/lib/music";
+import { useNoteFormat } from "@/components/NoteFormatProvider";
+import { whiteKeysBetween, type Clef } from "@/lib/music";
+import { formatPitchClasses, formatRange } from "@/lib/notes";
 
-const PRESETS = [
+type Preset = {
+  id: string;
+  label: string;
+  note: string;
+  clef: Clef;
+  pool: number[];
+  /** How the pool is summarised under the preset name. */
+  display: "range" | "names";
+};
+
+const PRESETS: Preset[] = [
   {
     id: "treble-octave",
     label: "trebleOctave",
     note: "trebleOctaveNote",
-    clef: "treble" as const,
+    clef: "treble",
     pool: whiteKeysBetween(60, 72),
+    display: "range",
   },
   {
     id: "treble-lines",
     label: "trebleLines",
     note: "trebleLinesNote",
-    clef: "treble" as const,
+    clef: "treble",
     pool: [64, 67, 71, 74, 77],
+    display: "names",
   },
   {
     id: "treble-spaces",
     label: "trebleSpaces",
     note: "trebleSpacesNote",
-    clef: "treble" as const,
+    clef: "treble",
     pool: [65, 69, 72, 76],
+    display: "names",
   },
   {
     id: "bass-octave",
     label: "bassOctave",
     note: "bassOctaveNote",
-    clef: "bass" as const,
+    clef: "bass",
     pool: whiteKeysBetween(48, 60),
+    display: "range",
   },
   {
     id: "bass-lines",
     label: "bassLines",
     note: "bassLinesNote",
-    clef: "bass" as const,
+    clef: "bass",
     pool: [43, 47, 50, 53, 57],
+    display: "names",
   },
 ];
 
 export default function ReadingPage() {
   const { t } = useTranslation();
+  const format = useNoteFormat();
   const [presetId, setPresetId] = useState(PRESETS[0].id);
   const [exactOctave, setExactOctave] = useState(true);
   const [length, setLength] = useState(10);
@@ -61,6 +79,14 @@ export default function ReadingPage() {
     }),
     [preset, exactOctave, length],
   );
+
+  const presetDetail = (item: Preset) => {
+    const notes =
+      item.display === "range"
+        ? formatRange(item.pool[0], item.pool[item.pool.length - 1], format)
+        : formatPitchClasses(item.pool, format);
+    return `${notes} · ${t(`reading.${item.note}`)}`;
+  };
 
   return (
     <div className="space-y-8">
@@ -91,7 +117,7 @@ export default function ReadingPage() {
                 >
                   <span className="block">{t(`reading.${item.label}`)}</span>
                   <span className="mt-0.5 block text-[10px] text-muted">
-                    {t(`reading.${item.note}`)}
+                    {presetDetail(item)}
                   </span>
                 </button>
               );

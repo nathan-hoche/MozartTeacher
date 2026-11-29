@@ -66,6 +66,7 @@ class Engine {
 
   private clock: Tone.Clock | null = null;
   private beatIndex = 0;
+  private sequencePart: Tone.Part<{ time: number; midi: number; duration: number }> | null = null;
 
   private stream: MediaStream | null = null;
   private analyser: AnalyserNode | null = null;
@@ -174,16 +175,84 @@ class Engine {
     return this.synth;
   }
 
-  /** Play a reference tone. `duration` is in seconds. */
-  noteOn(midi: number, duration = 1.6, velocity = 0.8) {
-    void this.unlock();
+  private trigger(midi: number, duration: number, velocity: number, when: number) {
     const note = Tone.Frequency(midi, "midi").toNote();
-    const when = Tone.now() + 0.01;
     if (this.sampler && this.state.piano === "ready") {
       this.sampler.triggerAttackRelease(note, duration, when, velocity);
     } else {
       this.getSynth().triggerAttackRelease(note, duration, when, velocity);
     }
+  }
+
+  /** Play a reference tone. `duration` is in seconds. */
+  noteOn(midi: number, duration = 1.6, velocity = 0.8) {
+    void this.unlock();
+    this.trigger(midi, duration, velocity, Tone.now() + 0.01);
+  }
+
+  /**
+   * Play a whole piece as a demonstration and return its length in seconds.
+   *
+   * The notes are positioned on the audio clock through the Transport, not with
+   * `setTimeout` + `noteOn` (the previous approach). Timers lost the first notes:
+   * they were queued while the AudioContext was still suspended, so they piled
+   * up at the frozen context time and came out as one chord — or not at all —
+   * the moment it resumed. Timer scheduling also drifts once the tab is
+   * throttled. Going through the Transport keeps the grid exact and lets
+   * `stopSequence` cancel the notes that have not sounded yet.
+   */
+  async playSequence(
+    tracks: { midi: number; beats: number }[][],
+    bpm: number,
+    isCancelled?: () => boolean,
+  ): Promise<number> {
+    await this.unlock();
+    // Unlocking the AudioContext is asynchronous: the caller may have started a
+    // drill (or left the page) in the meantime, so never schedule after that.
+    if (isCancelled?.()) return 0;
+    this.stopSequence();
+
+    const secondsPerBeat = 60 / bpm;
+    const events: { time: number; midi: number; duration: number }[] = [];
+    let length = 0;
+
+    for (const track of tracks) {
+      let offset = 0;
+      for (const entry of track) {
+        events.push({
+          time: offset,
+          midi: entry.midi,
+          duration: Math.max(0.12, entry.beats * secondsPerBeat * 0.95),
+        });
+        offset += entry.beats * secondsPerBeat;
+      }
+      length = Math.max(length, offset);
+    }
+    if (events.length === 0) return 0;
+
+    const transport = Tone.getTransport();
+    transport.stop();
+    transport.cancel(0);
+    transport.position = 0;
+    this.sequencePart = new Tone.Part<
+      { time: number; midi: number; duration: number }
+    >((time, event) => {
+      this.trigger(event.midi, event.duration, 0.8, time);
+    }, events).start(0);
+    transport.start();
+    return length;
+  }
+
+  /** Silence a running `playSequence`, including notes still in the future. */
+  stopSequence() {
+    if (!this.sequencePart) return;
+    this.sequencePart.dispose();
+    this.sequencePart = null;
+    const transport = Tone.getTransport();
+    transport.stop();
+    transport.cancel(0);
+    this.sampler?.releaseAll();
+    this.synth?.releaseAll();
   }
 
   private getClickSynth(): Tone.Synth {

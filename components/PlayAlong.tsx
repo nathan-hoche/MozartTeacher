@@ -68,12 +68,14 @@ export function PlayAlong({
   const [countIn, setCountIn] = useState(false);
   const [practiceBpm, setPracticeBpm] = useState(piece.bpm);
   const [loop, setLoop] = useState<Loop | null>(null);
+  const [demoing, setDemoing] = useState(false);
 
   const indexRef = useRef(0);
   const hitRef = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tempoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const demoTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const demoToken = useRef(0);
 
   const hasLeft = Boolean(piece.left && piece.left.length > 0);
   const activeNotes = useMemo<Note[]>(
@@ -120,10 +122,18 @@ export function PlayAlong({
     tempoTimer.current = null;
     demoTimers.current.forEach(clearTimeout);
     demoTimers.current = [];
+    getEngine().stopSequence();
     getEngine().stopMetronome();
   }, []);
 
-  useEffect(() => clearTimers, [clearTimers]);
+  useEffect(
+    () => () => {
+      // A demo still unlocking when the page goes away must not start later.
+      demoToken.current += 1;
+      clearTimers();
+    },
+    [clearTimers],
+  );
 
   useEffect(() => {
     // Deferred so the server render and the first client render agree.
@@ -139,8 +149,14 @@ export function PlayAlong({
     return () => clearTimeout(id);
   }, [piece.slug, practiceBpm]);
 
-  const reset = useCallback(() => {
+  const cancelDemo = useCallback(() => {
+    demoToken.current += 1;
     clearTimers();
+    setDemoing(false);
+  }, [clearTimers]);
+
+  const reset = useCallback(() => {
+    cancelDemo();
     const start = loop?.start ?? 0;
     indexRef.current = start;
     hitRef.current = false;
@@ -151,7 +167,7 @@ export function PlayAlong({
     setWrong(null);
     setCountIn(false);
     setPhase("playing");
-  }, [clearTimers, loop]);
+  }, [cancelDemo, loop]);
 
   const advance = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -226,24 +242,37 @@ export function PlayAlong({
     }, 4 * beatMs);
   }, [activeNotes, clearTimers, format, loop, practiceBpm, t]);
 
-  const playDemo = useCallback(() => {
+  const playDemo = useCallback(async () => {
+    const token = ++demoToken.current;
     clearTimers();
-    const beat = 60 / practiceBpm;
+    setDemoing(true);
     const tracks = loop
       ? [activeNotes.slice(loop.start, loop.end)]
       : [piece.notes, ...(piece.left ? [piece.left] : [])];
-    for (const track of tracks) {
-      let offset = 0;
-      for (const entry of track) {
-        demoTimers.current.push(
-          setTimeout(
-            () => getEngine().noteOn(entry.midi, Math.max(0.5, entry.beats * beat * 0.95)),
-            offset * 1000,
-          ),
-        );
-        offset += entry.beats * beat;
-      }
+    let seconds = 0;
+    try {
+      seconds = await getEngine().playSequence(
+        tracks,
+        practiceBpm,
+        () => token !== demoToken.current,
+      );
+    } catch {
+      // Audio can refuse to start (device gone, context closed): leave the
+      // button usable instead of sticking on “stop”.
+      if (token === demoToken.current) setDemoing(false);
+      return;
     }
+    if (token !== demoToken.current) return;
+    if (seconds === 0) {
+      setDemoing(false);
+      return;
+    }
+    demoTimers.current.push(
+      setTimeout(() => {
+        setDemoing(false);
+        getEngine().stopSequence();
+      }, seconds * 1000 + 250),
+    );
   }, [activeNotes, clearTimers, loop, piece, practiceBpm]);
 
   const answer = useCallback(
@@ -308,7 +337,7 @@ export function PlayAlong({
   }, [phase]);
 
   const changeHand = (next: Hand) => {
-    clearTimers();
+    cancelDemo();
     setHand(next);
     setLoop(null);
     setPhase("ready");
@@ -321,7 +350,7 @@ export function PlayAlong({
   };
 
   const changeMode = (next: Mode) => {
-    clearTimers();
+    cancelDemo();
     setMode(next);
     setIndex(loop?.start ?? 0);
     setHits(0);
@@ -510,12 +539,18 @@ export function PlayAlong({
           >
             {mode === "tempo" ? t("player.startTempo") : t("player.start")}
           </button>
-          <button type="button" className="btn btn-ghost" onClick={playDemo}>
-            {loop
-              ? t("player.listenSection")
-              : hasLeft
-                ? t("player.listenBoth")
-                : t("player.listenFirst")}
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => (demoing ? cancelDemo() : void playDemo())}
+          >
+            {demoing
+              ? t("player.stopDemo")
+              : loop
+                ? t("player.listenSection")
+                : hasLeft
+                  ? t("player.listenBoth")
+                  : t("player.listenFirst")}
           </button>
           {mic !== "on" ? <EnableMic compact /> : null}
         </div>
@@ -576,8 +611,16 @@ export function PlayAlong({
           >
             {t("player.changeSettings")}
           </button>
-          <button type="button" className="btn btn-ghost" onClick={playDemo}>
-            {loop ? t("player.listenSection") : t("player.hearWhole")}
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => (demoing ? cancelDemo() : void playDemo())}
+          >
+            {demoing
+              ? t("player.stopDemo")
+              : loop
+                ? t("player.listenSection")
+                : t("player.hearWhole")}
           </button>
         </div>
       </div>

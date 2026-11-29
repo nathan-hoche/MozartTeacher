@@ -221,6 +221,7 @@ export const fr = {
     leftSimplified: "accompagnement simplifié",
     listenBoth: "♪ Écouter les deux mains",
     listenSection: "♪ Écouter la section",
+    stopDemo: "■ Arrêter l'écoute",
     countIn: "Décompte…",
     countInHint: "Quatre temps avant de commencer. Écoutez le métronome.",
     missed: "Raté — c'était {{note}}",

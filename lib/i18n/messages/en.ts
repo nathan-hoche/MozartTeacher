@@ -217,6 +217,7 @@ export const en: Messages = {
     leftSimplified: "simplified accompaniment",
     listenBoth: "♪ Hear both hands",
     listenSection: "♪ Hear the section",
+    stopDemo: "■ Stop listening",
     countIn: "Count-in…",
     countInHint: "Four beats before you start. Listen to the metronome.",
     missed: "Missed — that was {{note}}",

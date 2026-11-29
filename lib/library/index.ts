@@ -27,6 +27,7 @@ function buildPiece(tune: (typeof LIBRARY_TUNES)[number]): Piece | null {
     bpm: parsed.score.bpm,
     notes,
     meter: parsed.score.meter,
+    keySignature: parsed.score.keySignature,
     hint: tune.hint,
     source: tune.source,
     collection: "library",

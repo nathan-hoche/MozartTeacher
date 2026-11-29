@@ -5,13 +5,10 @@ import { useTranslation } from "react-i18next";
 import { LESSON_CATEGORY_KEY } from "@/lib/curriculum";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
-import {
-  getCategoryMastery,
-  getDailyPlan,
-  overallMastery,
-  type PlanKind,
-} from "@/lib/mastery";
+import { getCategoryMastery, getDailyPlan, overallMastery, type PlanKind } from "@/lib/mastery";
+import { renderNoteText } from "@/lib/notes";
 import { useProgress } from "@/lib/progress";
+import { useNoteFormat } from "@/components/NoteFormatProvider";
 
 const KIND_KEY: Record<PlanKind, string> = {
   lesson: "kindLesson",
@@ -24,6 +21,7 @@ const KIND_KEY: Record<PlanKind, string> = {
 export function PracticePlan({ showMastery = true }: { showMastery?: boolean }) {
   const { t } = useTranslation();
   const locale = useLocale();
+  const format = useNoteFormat();
   const progress = useProgress();
   const plan = getDailyPlan(progress);
   const mastery = getCategoryMastery(progress);
@@ -52,10 +50,10 @@ export function PracticePlan({ showMastery = true }: { showMastery?: boolean }) 
               {t(`plan.${KIND_KEY[item.kind]}`)}
             </span>
             <span className="mt-2 text-sm leading-snug text-ivory">
-              {pick(item.title, locale)}
+              {renderNoteText(pick(item.title, locale), format)}
             </span>
             <span className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-muted">
-              {pick(item.detail, locale)}
+              {renderNoteText(pick(item.detail, locale), format)}
             </span>
             <span className="mt-auto pt-3 text-[11px] text-brass opacity-0 transition-opacity group-hover:opacity-100">
               {t("plan.open")} →

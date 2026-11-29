@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { ImportPiece } from "@/components/ImportPiece";
@@ -23,6 +23,8 @@ import { LIBRARY_PIECES } from "@/lib/library";
 import { ALL_PIECES, COURSE_PIECES, pieceHref } from "@/lib/pieces";
 import { useProgress } from "@/lib/progress";
 import { getRecommendations } from "@/lib/recommendations";
+import { useNoteFormat } from "@/components/NoteFormatProvider";
+import { renderNoteText } from "@/lib/notes";
 
 type Tab = "course" | "library" | "drills" | "sight" | "mine";
 type LevelFilter = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -54,6 +56,7 @@ function LevelDots({ level }: { level: 1 | 2 | 3 | 4 | 5 | 6 }) {
 export function SongBook() {
   const { t } = useTranslation();
   const locale = useLocale();
+  const format = useNoteFormat();
   const progress = useProgress();
 
   const [tab, setTab] = useState<Tab>("course");
@@ -91,8 +94,14 @@ export function SongBook() {
             ? sightReading
             : custom;
 
-  const titleOf = (piece: Piece) => pick(piece.title, locale);
-  const composerOf = (piece: Piece) => pick(piece.composer, locale);
+  const titleOf = useCallback(
+    (piece: Piece) => renderNoteText(pick(piece.title, locale), format),
+    [format, locale],
+  );
+  const composerOf = useCallback(
+    (piece: Piece) => renderNoteText(pick(piece.composer, locale), format),
+    [format, locale],
+  );
   const lastAtOf = (piece: Piece) => progress.lessons[piece.slug]?.lastAt ?? 0;
   const bestOf = (piece: Piece) => progress.lessons[piece.slug]?.bestAccuracy ?? 0;
 
@@ -100,9 +109,15 @@ export function SongBook() {
     const needle = query.trim().toLowerCase();
     const list = source.filter((piece) => {
       if (level !== 0 && piece.level !== level) return false;
-      if (category !== "all" && piece.category !== category) return false;
+      if (
+        (tab === "course" || tab === "library") &&
+        category !== "all" &&
+        piece.category !== category
+      ) {
+        return false;
+      }
       if (!needle) return true;
-      return `${pick(piece.title, locale)} ${pick(piece.composer, locale)}`
+      return `${titleOf(piece)} ${composerOf(piece)}`
         .toLowerCase()
         .includes(needle);
     });
@@ -113,13 +128,13 @@ export function SongBook() {
         const bAt = progress.lessons[b.slug]?.lastAt ?? 0;
         if (aAt !== bAt) return bAt - aAt;
       }
-      const aTitle = pick(a.title, locale);
-      const bTitle = pick(b.title, locale);
+      const aTitle = titleOf(a);
+      const bTitle = titleOf(b);
       if (sort === "title") return aTitle.localeCompare(bTitle, locale);
       // Stable sort: the source list already carries the teaching order.
       return a.level - b.level;
     });
-  }, [category, level, locale, progress.lessons, query, sort, source]);
+  }, [category, composerOf, level, locale, progress.lessons, query, sort, source, tab, titleOf]);
 
   const recommendations = useMemo(
     () =>
@@ -164,12 +179,19 @@ export function SongBook() {
     anchor.href = url;
     anchor.download = `mozart-teacher-songbook-${new Date().toISOString().slice(0, 10)}.json`;
     anchor.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage(t("songbook.exportDone"));
   };
 
   const importBackup = async (file: File) => {
-    const result = importCustomPieces(await file.text());
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      setMessage(t("songbook.importError_invalidJson"));
+      return;
+    }
+    const result = importCustomPieces(text);
     if (result.error) {
       setMessage(t(`songbook.importError_${result.error}`));
       return;

@@ -243,13 +243,13 @@ export function parseMidi(buffer: ArrayBuffer): ParseResult {
     .slice()
     .sort((a, b) => a.start - b.start || b.midi - a.midi);
 
-  const groups: { start: number; note: MidiNote }[] = [];
+  const groups: { start: number; notes: MidiNote[] }[] = [];
   for (const note of notes) {
     const previous = groups[groups.length - 1];
     if (previous && previous.start === note.start) {
-      if (note.midi > previous.note.midi) previous.note = note;
+      previous.notes.push(note);
     } else {
-      groups.push({ start: note.start, note });
+      groups.push({ start: note.start, notes: [note] });
     }
   }
 
@@ -257,11 +257,17 @@ export function parseMidi(buffer: ArrayBuffer): ParseResult {
   let polyphonic = false;
   for (let index = 0; index < groups.length; index++) {
     const group = groups[index];
-    const nextStart = groups[index + 1]?.start ?? group.note.end;
-    const beats = Math.min(group.note.end - group.start, nextStart - group.start) / division;
+    const nextStart = groups[index + 1]?.start ?? Math.max(...group.notes.map((note) => note.end));
+    const end = Math.max(...group.notes.map((note) => note.end));
+    const beats = Math.min(end - group.start, nextStart - group.start) / division;
     if (beats <= 0) continue;
-    if (group.note.end - group.start > nextStart - group.start) polyphonic = true;
-    mono.push({ midi: group.note.midi, beats });
+    if (end - group.start > nextStart - group.start) polyphonic = true;
+    const midis = [...new Set(group.notes.map((note) => note.midi))].sort((a, b) => a - b);
+    mono.push({
+      midi: midis[midis.length - 1],
+      beats,
+      ...(midis.length > 1 ? { midis } : {}),
+    });
   }
 
   if (mono.length === 0) {

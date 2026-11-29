@@ -23,6 +23,10 @@ const LETTERS = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "
 const SOLFEGE = ["do", "do♯", "ré", "ré♯", "mi", "fa", "fa♯", "sol", "sol♯", "la", "la♯", "si"];
 const NUMBERS = ["1", "1♯", "2", "2♯", "3", "4", "4♯", "5", "5♯", "6", "6♯", "7"];
 
+const LETTERS_FLAT = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
+const SOLFEGE_FLAT = ["do", "ré♭", "ré", "mi♭", "mi", "fa", "sol♭", "sol", "la♭", "la", "si♭", "si"];
+const NUMBERS_FLAT = ["1", "2♭", "2", "3♭", "3", "4", "5♭", "5", "6♭", "6", "7♭", "7"];
+
 const SUPERSCRIPT: Record<string, string> = {
   "0": "⁰",
   "1": "¹",
@@ -37,9 +41,23 @@ const SUPERSCRIPT: Record<string, string> = {
   "-": "⁻",
 };
 
-export function pitchClassLabel(pitchClass: number, format: NoteFormat): string {
+export function pitchClassLabel(
+  pitchClass: number,
+  format: NoteFormat,
+  preferFlats = false,
+): string {
   const index = ((pitchClass % 12) + 12) % 12;
-  const names = format === "letters" ? LETTERS : format === "solfege" ? SOLFEGE : NUMBERS;
+  const names = preferFlats
+    ? format === "letters"
+      ? LETTERS_FLAT
+      : format === "solfege"
+        ? SOLFEGE_FLAT
+        : NUMBERS_FLAT
+    : format === "letters"
+      ? LETTERS
+      : format === "solfege"
+        ? SOLFEGE
+        : NUMBERS;
   return names[index];
 }
 
@@ -89,17 +107,40 @@ const LETTER_PITCH_CLASS: Record<string, number> = {
 };
 
 /**
- * Convert a written letter name ("C", "C4", "F♯5") to the chosen system.
- * Used for the hand-written labels in lesson material.
+ * Convert a written letter name ("C", "C4", "F♯5", "B♭") to the chosen
+ * system. Used for the hand-written labels and note tokens in lesson material.
  */
 export function formatName(name: string, format: NoteFormat): string {
   const match = /^([A-G])([#♯b♭]?)(-?\d{1,2})?$/.exec(name.trim());
   if (!match) return name;
 
   const accidental = match[2];
-  const offset = accidental === "#" || accidental === "♯" ? 1 : accidental === "b" || accidental === "♭" ? -1 : 0;
-  const pitchClass = (((LETTER_PITCH_CLASS[match[1]] + offset) % 12) + 12) % 12;
-  const base = pitchClassLabel(pitchClass, format);
+  const flat = accidental === "b" || accidental === "♭";
+  const sharp = accidental === "#" || accidental === "♯";
+  const base = pitchClassLabel(LETTER_PITCH_CLASS[match[1]], format);
+  const spelled = `${base}${sharp ? "♯" : flat ? "♭" : ""}`;
 
-  return match[3] === undefined ? base : `${base}${octaveLabel(Number(match[3]), format)}`;
+  return match[3] === undefined ? spelled : `${spelled}${octaveLabel(Number(match[3]), format)}`;
+}
+
+const NOTE_TOKEN = /\{\{([^{}]+)\}\}/g;
+const NOTE_TOKEN_NAME = /^[A-G][#♯b♭]?-?\d{0,2}$/;
+const SENTENCE_START = /(^|[.!?«“‘]\s*)$/;
+
+/**
+ * Render `{{C4}}`-style note tokens in lesson and piece copy with the chosen
+ * naming system. Content stays written in letters; this is what makes the
+ * prose follow the same setting as the keyboard, staff and drills.
+ * A token at the start of a sentence is capitalised ("Do", "Ré", "1").
+ */
+export function renderNoteText(text: string, format: NoteFormat): string {
+  if (!text.includes("{{")) return text;
+  return text.replace(NOTE_TOKEN, (token, name: string, offset: number, whole: string) => {
+    if (!NOTE_TOKEN_NAME.test(name.trim())) return token;
+    const formatted = formatName(name, format);
+    const prefix = whole.slice(0, offset);
+    return SENTENCE_START.test(prefix)
+      ? formatted.charAt(0).toUpperCase() + formatted.slice(1)
+      : formatted;
+  });
 }

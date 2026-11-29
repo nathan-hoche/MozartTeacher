@@ -6,11 +6,14 @@ import {
   LESSON_CATEGORY_KEY,
   LESSON_LEVELS,
   LESSONS,
+  type Lesson,
   type LessonCategory,
 } from "@/lib/curriculum";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
+import { renderNoteText } from "@/lib/notes";
 import { useProgress } from "@/lib/progress";
+import { useNoteFormat } from "@/components/NoteFormatProvider";
 
 export function Check({ className = "" }: { className?: string }) {
   return (
@@ -37,6 +40,8 @@ export function PathList({
   const progress = useProgress();
   const { t } = useTranslation();
   const locale = useLocale();
+  const format = useNoteFormat();
+  const text = (value: Lesson["title"]) => renderNoteText(pick(value, locale), format);
   const completed = LESSONS.filter((lesson) => progress.lessons[lesson.slug]?.completed).length;
   const visible =
     category === "all" ? LESSONS : LESSONS.filter((lesson) => lesson.category === category);
@@ -85,12 +90,12 @@ export function PathList({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <h3 className="text-[15px] text-ivory sm:truncate">
-                            {pick(lesson.title, locale)}
+                            {text(lesson.title)}
                           </h3>
                           {done ? <Check className="h-4 w-4 shrink-0 text-sage" /> : null}
                         </div>
                         <p className="mt-0.5 line-clamp-2 text-sm text-muted sm:truncate">
-                          {pick(lesson.summary, locale)}
+                          {text(lesson.summary)}
                         </p>
                       </div>
                       <span className="hidden shrink-0 rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-muted sm:block">

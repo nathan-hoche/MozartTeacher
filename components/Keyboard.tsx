@@ -101,6 +101,7 @@ export function Keyboard({
                 tabIndex={0}
                 aria-label={formatNote(key.midi, format)}
                 onKeyDown={(event) => {
+                  if (event.repeat) return;
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     press(key.midi);
@@ -173,6 +174,7 @@ export function Keyboard({
                 tabIndex={0}
                 aria-label={formatNote(key.midi, format)}
                 onKeyDown={(event) => {
+                  if (event.repeat) return;
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     press(key.midi);

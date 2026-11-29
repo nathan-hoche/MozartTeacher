@@ -3,24 +3,25 @@ import type { Localized } from "@/lib/i18n/config";
 
 type Key = {
   slug: string;
-  label: Localized;
+  /** Note token, rendered with the visitor's naming system. */
+  label: string;
   root: number;
   signature: string;
 };
 
 const KEYS: Key[] = [
-  { slug: "c", label: { fr: "do", en: "C" }, root: 60, signature: "C" },
-  { slug: "db", label: { fr: "ré♭", en: "D♭" }, root: 61, signature: "Db" },
-  { slug: "d", label: { fr: "ré", en: "D" }, root: 62, signature: "D" },
-  { slug: "eb", label: { fr: "mi♭", en: "E♭" }, root: 63, signature: "Eb" },
-  { slug: "e", label: { fr: "mi", en: "E" }, root: 64, signature: "E" },
-  { slug: "f", label: { fr: "fa", en: "F" }, root: 65, signature: "F" },
-  { slug: "fs", label: { fr: "fa♯", en: "F♯" }, root: 66, signature: "F#" },
-  { slug: "g", label: { fr: "sol", en: "G" }, root: 67, signature: "G" },
-  { slug: "ab", label: { fr: "la♭", en: "A♭" }, root: 68, signature: "Ab" },
-  { slug: "a", label: { fr: "la", en: "A" }, root: 69, signature: "A" },
-  { slug: "bb", label: { fr: "si♭", en: "B♭" }, root: 70, signature: "Bb" },
-  { slug: "b", label: { fr: "si", en: "B" }, root: 71, signature: "B" },
+  { slug: "c", label: "{{C}}", root: 60, signature: "C" },
+  { slug: "db", label: "{{D♭}}", root: 61, signature: "Db" },
+  { slug: "d", label: "{{D}}", root: 62, signature: "D" },
+  { slug: "eb", label: "{{E♭}}", root: 63, signature: "Eb" },
+  { slug: "e", label: "{{E}}", root: 64, signature: "E" },
+  { slug: "f", label: "{{F}}", root: 65, signature: "F" },
+  { slug: "fs", label: "{{F♯}}", root: 66, signature: "F#" },
+  { slug: "g", label: "{{G}}", root: 67, signature: "G" },
+  { slug: "ab", label: "{{A♭}}", root: 68, signature: "Ab" },
+  { slug: "a", label: "{{A}}", root: 69, signature: "A" },
+  { slug: "bb", label: "{{B♭}}", root: 70, signature: "Bb" },
+  { slug: "b", label: "{{B}}", root: 71, signature: "B" },
 ];
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11, 12];
@@ -30,7 +31,9 @@ const MELODIC_MINOR = [0, 2, 3, 5, 7, 9, 11, 12];
 const FIVE_FINGER = [0, 2, 4, 5, 7, 4, 2, 0];
 const ARPEGGIO = [0, 4, 7, 12, 7, 4, 0];
 const BROKEN = [0, 4, 7, 12, 7, 4, 0, 4, 7, 12];
-const CONTRARY = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
+const CONTRARY = [
+  0, 12, 1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6, 6, 7, 5, 8, 4, 9, 3, 10, 2, 11, 1, 12,
+];
 const CHROMATIC = Array.from({ length: 13 }, (_, index) => index).concat(
   Array.from({ length: 12 }, (_, index) => 11 - index),
 );
@@ -56,6 +59,7 @@ function exercise(
   notesValue: Piece["notes"],
   title: Localized,
   hint: Localized,
+  keySignature: string = key.signature,
 ): Piece {
   return {
     slug: `exercise-${type}-${key.slug}`,
@@ -68,7 +72,7 @@ function exercise(
     collection: "exercise",
     level,
     bpm,
-    keySignature: key.signature,
+    keySignature,
     meter: [4, 4],
     notes: notesValue,
     hint,
@@ -86,8 +90,8 @@ function buildExercises(): Piece[] {
         72,
         notes(key.root, FIVE_FINGER),
         {
-          fr: `Position à cinq doigts en ${key.label.fr}`,
-          en: `Five-finger pattern in ${key.label.en}`,
+          fr: `Position à cinq doigts en ${key.label}`,
+          en: `Five-finger pattern in ${key.label}`,
         },
         {
           fr: "Cinq doigts, cinq touches, puis retour. Gardez la main ronde.",
@@ -101,8 +105,8 @@ function buildExercises(): Piece[] {
         66,
         notes(key.root, SIGHT),
         {
-          fr: `Lecture à vue en ${key.label.fr}`,
-          en: `Sight-reading in ${key.label.en}`,
+          fr: `Lecture à vue en ${key.label}`,
+          en: `Sight-reading in ${key.label}`,
         },
         {
           fr: "Balayez la forme avant de jouer : pas, saut, retour.",
@@ -116,8 +120,8 @@ function buildExercises(): Piece[] {
         60,
         notes(key.root, MAJOR),
         {
-          fr: `Gamme majeure de ${key.label.fr}`,
-          en: `${key.label.en} major scale`,
+          fr: `Gamme majeure de ${key.label}`,
+          en: `${key.label} major scale`,
         },
         {
           fr: "Ton, ton, demi-ton, ton, ton, ton, demi-ton. Passage du pouce après le troisième doigt.",
@@ -136,8 +140,8 @@ function buildExercises(): Piece[] {
           chord(key.root, [0, 4, 7]),
         ],
         {
-          fr: `Cadence I–IV–V–I en ${key.label.fr}`,
-          en: `I–IV–V–I cadence in ${key.label.en}`,
+          fr: `Cadence I–IV–V–I en ${key.label}`,
+          en: `I–IV–V–I cadence in ${key.label}`,
         },
         {
           fr: "Quatre accords, quatre temps forts. Avec MIDI, l'appli vérifie les trois notes.",
@@ -151,8 +155,8 @@ function buildExercises(): Piece[] {
         60,
         notes(key.root, ARPEGGIO),
         {
-          fr: `Arpège majeur de ${key.label.fr}`,
-          en: `${key.label.en} major arpeggio`,
+          fr: `Arpège majeur de ${key.label}`,
+          en: `${key.label} major arpeggio`,
         },
         {
           fr: "Fondamentale, tierce, quinte, octave, puis retour.",
@@ -166,13 +170,14 @@ function buildExercises(): Piece[] {
         60,
         notes(key.root, NATURAL_MINOR),
         {
-          fr: `Mineure naturelle de ${key.label.fr}`,
-          en: `${key.label.en} natural minor`,
+          fr: `Mineure naturelle de ${key.label}`,
+          en: `${key.label} natural minor`,
         },
         {
           fr: "La mineure naturelle suit l'armure, sans altération ajoutée.",
           en: "Natural minor follows the key signature with no extra accidentals.",
         },
+        `${key.signature}m`,
       ),
       exercise(
         key,
@@ -181,12 +186,12 @@ function buildExercises(): Piece[] {
         66,
         notes(key.root, BROKEN),
         {
-          fr: `Accord brisé en ${key.label.fr}`,
-          en: `Broken chord in ${key.label.en}`,
+          fr: `Accord brisé en ${key.label}`,
+          en: `Broken chord in ${key.label}`,
         },
         {
-          fr: "L'accord déployé en croches : écoutez la quinte, puis l'octave.",
-          en: "The chord spread into eighth notes: listen for the fifth, then the octave.",
+          fr: "L'accord déployé en noires : écoutez la quinte, puis l'octave.",
+          en: "The chord spread out in quarter notes: listen for the fifth, then the octave.",
         },
       ),
       exercise(
@@ -196,13 +201,14 @@ function buildExercises(): Piece[] {
         58,
         notes(key.root, HARMONIC_MINOR),
         {
-          fr: `Mineure harmonique de ${key.label.fr}`,
-          en: `${key.label.en} harmonic minor`,
+          fr: `Mineure harmonique de ${key.label}`,
+          en: `${key.label} harmonic minor`,
         },
         {
           fr: "Le septième degré monte d'un demi-ton et tire vers la tonique.",
           en: "The seventh degree rises a semitone and pulls toward the tonic.",
         },
+        `${key.signature}m`,
       ),
       exercise(
         key,
@@ -211,13 +217,14 @@ function buildExercises(): Piece[] {
         58,
         notes(key.root, MELODIC_MINOR),
         {
-          fr: `Mineure mélodique de ${key.label.fr}`,
-          en: `${key.label.en} melodic minor`,
+          fr: `Mineure mélodique de ${key.label}`,
+          en: `${key.label} melodic minor`,
         },
         {
-          fr: "Sixième et septième montent à la montée ; la descente redevient naturelle.",
-          en: "Sixth and seventh rise ascending; the descent returns to natural minor.",
+          fr: "Sixième et septième montent : cet exercice travaille la forme ascendante.",
+          en: "Sixth and seventh rise: this exercise works the ascending form.",
         },
+        `${key.signature}m`,
       ),
       exercise(
         key,
@@ -226,12 +233,12 @@ function buildExercises(): Piece[] {
         60,
         notes(key.root, CONTRARY),
         {
-          fr: `Mouvement contraire en ${key.label.fr}`,
-          en: `Contrary motion in ${key.label.en}`,
+          fr: `Mouvement contraire en ${key.label}`,
+          en: `Contrary motion in ${key.label}`,
         },
         {
-          fr: "Montez puis descendez sans trou. La régularité compte plus que la vitesse.",
-          en: "Rise then fall without gaps. Evenness matters more than speed.",
+          fr: "Deux voix virtuelles vont en sens opposé : écoutez l'écart se resserrer puis s'ouvrir.",
+          en: "Two virtual voices move in opposite directions: hear the gap close, then open.",
         },
       ),
       exercise(
@@ -241,8 +248,8 @@ function buildExercises(): Piece[] {
         60,
         notes(key.root, CHROMATIC),
         {
-          fr: `Gamme chromatique en ${key.label.fr}`,
-          en: `Chromatic scale in ${key.label.en}`,
+          fr: `Gamme chromatique en ${key.label}`,
+          en: `Chromatic scale in ${key.label}`,
         },
         {
           fr: "Toutes les touches, une par une. Gardez le pouce léger.",

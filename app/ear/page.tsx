@@ -60,6 +60,7 @@ export default function EarPage() {
   const [intervalCorrect, setIntervalCorrect] = useState(0);
   const [intervalFeedback, setIntervalFeedback] = useState<string | null>(null);
   const intervalRef = useRef<string | null>(null);
+  const intervalPhaseRef = useRef<Phase>("listening");
 
   // chord mode
   const [chordId, setChordId] = useState<string | null>(null);
@@ -70,6 +71,7 @@ export default function EarPage() {
   const [capturing, setCapturing] = useState(false);
   const chordRef = useRef<string | null>(null);
   const chordPhaseRef = useRef<Phase>("listening");
+  const chordToken = useRef(0);
 
   // melody mode
   const [melody, setMelody] = useState<number[]>([]);
@@ -158,6 +160,7 @@ export default function EarPage() {
   const newIntervalRound = useCallback(() => {
     const choice = INTERVALS[Math.floor(Math.random() * INTERVALS.length)];
     intervalRef.current = choice.id;
+    intervalPhaseRef.current = "listening";
     setIntervalId(choice.id);
     setIntervalPhase("listening");
     setIntervalFeedback(null);
@@ -179,12 +182,14 @@ export default function EarPage() {
 
   const answerInterval = useCallback(
     (id: string) => {
-      if (intervalPhase !== "listening" || !intervalRef.current) return;
+      if (intervalPhaseRef.current !== "listening" || !intervalRef.current) return;
       if (id === intervalRef.current) {
+        intervalPhaseRef.current = "correct";
         setIntervalCorrect((value) => value + 1);
         setIntervalPhase("correct");
         setIntervalFeedback(t("ear.intervalCorrect", { name: t(`ear.${id}`) }));
       } else {
+        intervalPhaseRef.current = "wrong";
         setIntervalPhase("wrong");
         setIntervalFeedback(
           t("ear.intervalWrong", { name: t(`ear.${intervalRef.current}`) }),
@@ -193,6 +198,7 @@ export default function EarPage() {
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
       advanceTimer.current = setTimeout(() => {
         if (intervalRound >= TOTAL) {
+          intervalPhaseRef.current = "done";
           setIntervalPhase("done");
         } else {
           setIntervalRound((value) => value + 1);
@@ -200,7 +206,7 @@ export default function EarPage() {
         }
       }, 1100);
     },
-    [intervalPhase, intervalRound, newIntervalRound, t],
+    [intervalRound, newIntervalRound, t],
   );
 
   useEffect(() => {
@@ -214,6 +220,7 @@ export default function EarPage() {
   const newChordRound = useCallback(() => {
     const choice = CHORDS[Math.floor(Math.random() * CHORDS.length)];
     chordRef.current = choice.id;
+    chordToken.current += 1;
     chordPhaseRef.current = "listening";
     setChordId(choice.id);
     setChordPhase("listening");
@@ -298,6 +305,7 @@ export default function EarPage() {
 
   const captureChord = useCallback(async () => {
     const id = chordRef.current;
+    const token = chordToken.current;
     if (!id || capturing) return;
     const choice = CHORDS.find((entry) => entry.id === id);
     if (!choice) return;
@@ -305,6 +313,7 @@ export default function EarPage() {
     setChordFeedback(t("ear.listeningChord"));
     try {
       const result = await transcribeMicrophone(1500);
+      if (chordToken.current !== token || chordPhaseRef.current !== "listening") return;
       const targetClasses = choice.semitones
         .map((semitones) => semitones % 12)
         .sort((a, b) => a - b);

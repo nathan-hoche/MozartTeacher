@@ -94,8 +94,8 @@ C | C C C E | D C D E | C E G A | G2 E2 | C4 |`,
     category: "traditional",
     level: 1,
     hint: {
-      fr: "Cinq touches blanches, un rythme très régulier. Le passage vers le bas est le seul endroit à surveiller.",
-      en: "Five white keys and a very steady rhythm. The dip below C is the only place to watch.",
+      fr: "Sept touches blanches, un rythme très régulier. Le passage vers le bas est le seul endroit à surveiller.",
+      en: "Seven white keys and a very steady rhythm. The dip below {{C}} is the only place to watch.",
     },
     source: TRADITIONAL("Mélodie traditionnelle américaine", "Traditional American melody"),
     abc: `X:1
@@ -281,7 +281,7 @@ B, D E F# | F# E D B, | D E F# G | F# E D B, |`,
   },
   {
     slug: "minuet-in-g",
-    title: { fr: "Menuet en sol", en: "Minuet in G" },
+    title: { fr: "Menuet en {{G}}", en: "Minuet in {{G}}" },
     composer: { fr: "Christian Petzold", en: "Christian Petzold" },
     category: "classical",
     level: 3,
@@ -298,7 +298,7 @@ L:1/8
 Q:1/4=120
 K:G
 d2 GABc | d2 G2 G2 | e2 cdef | g2 G2 G2 | c2 dcBA |
-B2 cBAG | F2 GABG | A2 D,CB,A, | A2 BAGF | G6 |`,
+B2 cBAG | F2 GABG | A2 DCB,A, | A2 BAGF | G6 |`,
   },
   {
     slug: "greensleeves",
@@ -330,8 +330,8 @@ c3 B A2 | A3 G A2 | B4 G2 | E4 A2 | A6 |`,
     category: "traditional",
     level: 2,
     hint: {
-      fr: "Un mode dorien : la note fa naturelle donne sa couleur ancienne. Écoutez-la avant de la jouer.",
-      en: "A Dorian tune: the natural F gives it its old colour. Listen for it before you play it.",
+      fr: "Un mode dorien : la note {{F}} naturelle donne sa couleur ancienne. Écoutez-la avant de la jouer.",
+      en: "A Dorian tune: the natural {{F}} gives it its old colour. Listen for it before you play it.",
     },
     source: TRADITIONAL("Ballade anglaise traditionnelle, variante dorienne", "Traditional English ballad, Dorian variant"),
     abc: `X:1
@@ -347,7 +347,7 @@ A G F | E3 | D2 A | G2 F | E D C | D3 |`,
   },
   {
     slug: "canon-in-d",
-    title: { fr: "Canon en ré", en: "Canon in D" },
+    title: { fr: "Canon en {{D}}", en: "Canon in {{D}}" },
     composer: { fr: "Johann Pachelbel", en: "Johann Pachelbel" },
     category: "classical",
     level: 3,
@@ -445,7 +445,7 @@ A2 A c> AF | (G3 B3) | G D B, D>C A, | G,3-G,3 |`,
 T:O Come All Ye Faithful
 C:John Francis Wade
 M:4/4
-L:1/8
+L:1/4
 Q:1/4=100
 K:D
 d | d2 A d | e2 A2 | f e f g | f2 e d | d2 c B | c d e f | c2 B>A | A (A1/2B1/2)(c1/2d1/2)(e1/2f1/2) |
@@ -474,7 +474,7 @@ F/E/ | (D>E) F/G/ | A2 B/c/ | (d c) B | A2 (B/ c/) | (d c) B | (A B) c |
 (d A) G | F2 F/E/ | (D>E) (F/ G/) | A2 B/c/ | (d c) B | A2 (B/ c/) |
 (d c) B | (A B) c | (d A) G | F2 |
 F/E/ | (D>E) F/G/ | A2 d/c/ | B2 B | A3 | d c B | (A B) c |
-(d A) G | F2 F/E/ | (D>E) F/G/ | A2 d/c/ | B> c/ d/ e/ | f2 e |
+(d A) G | F2 F/E/ | (D>E) F/G/ | A2 d/c/ | B> c d/ e/ | f2 e |
 d c (B | A) B (c | d) A G | F3 |`,
   },
   {
@@ -530,8 +530,8 @@ B | B B ^A B | d c E e | d G B>A | G3 |`,
     category: "christmas",
     level: 3,
     hint: {
-      fr: "Un mode mineur, avec un si bémol à surveiller. La mélodie avance par petits groupes de quatre notes.",
-      en: "A minor key with one B-flat to watch. The tune moves in small groups of four notes.",
+      fr: "Un mode mineur, avec un {{B♭}} à surveiller. La mélodie avance par petits groupes de quatre notes.",
+      en: "A minor key with one {{B♭}} to watch. The tune moves in small groups of four notes.",
     },
     source: CHRISTMAS("Mélodie de Noël anglaise traditionnelle", "Traditional English Christmas melody"),
     abc: `X:1

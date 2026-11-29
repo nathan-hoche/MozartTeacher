@@ -60,14 +60,69 @@ function today(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function finite(value: unknown, fallback = 0): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function normaliseNoteStats(value: unknown): Record<string, NoteStat> {
+  if (!isRecord(value)) return {};
+  const out: Record<string, NoteStat> = {};
+  for (const [key, stat] of Object.entries(value)) {
+    if (!isRecord(stat)) continue;
+    out[key] = {
+      attempts: finite(stat.attempts),
+      correct: finite(stat.correct),
+      timeSum: finite(stat.timeSum),
+      timeCount: finite(stat.timeCount),
+      lastSeen: finite(stat.lastSeen),
+    };
+  }
+  return out;
+}
+
+function normaliseLessonProgress(value: unknown): Record<string, LessonProgress> {
+  if (!isRecord(value)) return {};
+  const out: Record<string, LessonProgress> = {};
+  for (const [key, lesson] of Object.entries(value)) {
+    if (!isRecord(lesson)) continue;
+    out[key] = {
+      sessions: finite(lesson.sessions),
+      bestAccuracy: finite(lesson.bestAccuracy),
+      lastAt: finite(lesson.lastAt),
+      completed: Boolean(lesson.completed),
+    };
+  }
+  return out;
+}
+
+function normaliseProgress(value: unknown): Progress {
+  if (!isRecord(value)) return { ...EMPTY, notes: {}, lessons: {}, days: [], sessions: [] };
+  return {
+    notes: normaliseNoteStats(value.notes),
+    lessons: normaliseLessonProgress(value.lessons),
+    days: Array.isArray(value.days)
+      ? value.days.filter((day): day is string => typeof day === "string").slice(-400)
+      : [],
+    totalCorrect: finite(value.totalCorrect),
+    totalAttempts: finite(value.totalAttempts),
+    sessions: Array.isArray(value.sessions)
+      ? (value.sessions.filter(isRecord).slice(0, 200) as PracticeSession[])
+      : [],
+  };
+}
+
 function read(): Progress {
   if (cache) return cache;
   if (typeof window === "undefined") return EMPTY;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    cache = raw ? { ...EMPTY, ...(JSON.parse(raw) as Progress) } : EMPTY;
+    cache = raw ? normaliseProgress(JSON.parse(raw)) : { ...EMPTY, notes: {}, lessons: {}, days: [], sessions: [] };
   } catch {
-    cache = EMPTY;
+    cache = { ...EMPTY, notes: {}, lessons: {}, days: [], sessions: [] };
   }
   return cache;
 }
@@ -80,6 +135,16 @@ function write(next: Progress) {
     // Private mode / quota — keep the in-memory copy working.
   }
   subs.forEach((fn) => fn());
+}
+
+if (typeof window !== "undefined") {
+  // Another tab changed progress: drop the cache so the next read sees it.
+  window.addEventListener("storage", (event) => {
+    if (event.key !== STORAGE_KEY) return;
+    cache = null;
+    read();
+    subs.forEach((fn) => fn());
+  });
 }
 
 export function subscribeProgress(cb: () => void) {
@@ -123,10 +188,18 @@ export function recordAnswer(midi: number, correct: boolean, ms?: number) {
 export function recordSession(
   lessonSlug: string,
   accuracy: number,
-  options: { kind?: SessionKind; notes?: number; label?: string; timing?: number } = {},
+  options: {
+    kind?: SessionKind;
+    notes?: number;
+    label?: string;
+    timing?: number;
+    /** False for partial runs/section loops: log the run without unlocking progress. */
+    complete?: boolean;
+  } = {},
 ) {
   const current = read();
   const prev = current.lessons[lessonSlug] ?? { sessions: 0, bestAccuracy: 0, lastAt: 0, completed: false };
+  const counts = options.complete ?? true;
   const entry: PracticeSession = {
     at: Date.now(),
     kind: options.kind ?? "lesson",
@@ -142,9 +215,9 @@ export function recordSession(
       ...current.lessons,
       [lessonSlug]: {
         sessions: prev.sessions + 1,
-        bestAccuracy: Math.max(prev.bestAccuracy, accuracy),
+        bestAccuracy: counts ? Math.max(prev.bestAccuracy, accuracy) : prev.bestAccuracy,
         lastAt: Date.now(),
-        completed: accuracy >= 0.75 || prev.completed,
+        completed: prev.completed || (counts && accuracy >= 0.75),
       },
     },
     sessions: [entry, ...current.sessions].slice(0, 200),

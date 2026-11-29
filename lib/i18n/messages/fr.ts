@@ -340,7 +340,8 @@ export const fr = {
       "Le parcours gradué, une bibliothèque de morceaux du domaine public, et vos propres imports. Chacun s'arrête à chaque note jusqu'à ce que vous la jouiez.",
     all: "Tous les niveaux",
     level: "Niveau {{level}}",
-    notes: "{{count}} notes",
+    notes_one: "{{count}} note",
+    notes_other: "{{count}} notes",
     new: "Nouveau",
     best: "Record {{percent}} %",
     back: "← Répertoire",
@@ -392,6 +393,8 @@ export const fr = {
     importError_invalidJson: "Ce fichier n'est pas un JSON valide.",
     importError_invalidShape:
       "Ce fichier ne ressemble pas à une sauvegarde du répertoire.",
+    importError_quota:
+      "Impossible d'enregistrer les morceaux : le stockage local est plein ou indisponible.",
   },
 
   rhythm: {
@@ -415,7 +418,8 @@ export const fr = {
     early: "tôt",
     late: "tard",
     miss: "raté",
-    micHint: "Le micro écoute les attaques — jouez une note ou tapez dans vos mains.",
+    micHint:
+      "Le micro écoute les attaques — jouez une note ou tapez dans vos mains. Utilisez un casque pour que le clic du métronome ne soit pas compté.",
   },
 
   ear: {
@@ -479,7 +483,6 @@ export const fr = {
     kindRhythm: "Rythme",
     kindEar: "Oreille",
     accuracy: "{{percent}} %",
-    notesCount: "{{count}} notes",
     timing: "{{ms}} ms de rythme",
   },
 
@@ -513,6 +516,8 @@ export const fr = {
     errorSize: "Fichier trop volumineux (4 Mo maximum).",
     errorParse: "Impossible de lire ce fichier.",
     errorRead: "Impossible de lire le fichier.",
+    errorSave:
+      "Impossible d'enregistrer le morceau : le stockage local est indisponible ou plein.",
     errorEmpty: "Collez d'abord du texte.",
     errorTooMany: "Ce morceau contient trop de notes. Importez un extrait plus court.",
     format_abc: "ABC",
@@ -598,7 +603,7 @@ export const fr = {
       "Choisissez comment l'appli nomme les notes, et dans quelle langue elle s'adresse à vous.",
     noteNamesTitle: "Noms des notes",
     noteNamesText:
-      "Tout suit ce choix : le clavier, la portée, les exercices et les corrections.",
+      "Tout suit ce choix : le clavier, la portée, les leçons, les exercices et les corrections.",
     lettersName: "Lettres",
     lettersDesc: "C, D, E… la notation internationale.",
     solfegeName: "Solfège",
@@ -610,7 +615,9 @@ export const fr = {
     languageText:
       "L'interface et les leçons existent en français et en anglais. Le français est la langue par défaut.",
     progressTitle: "Progression",
-    progressText:
+    progressText_one:
+      "{{count}} note jouée · {{percent}} % de précision. Stocké uniquement dans ce navigateur.",
+    progressText_other:
       "{{count}} notes jouées · {{percent}} % de précision. Stocké uniquement dans ce navigateur.",
     reset: "Réinitialiser la progression",
     resetConfirm: "Oui, tout effacer",

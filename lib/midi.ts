@@ -82,6 +82,7 @@ export async function enableMidi(): Promise<boolean> {
     setState({ supported: false, error: "unsupported" });
     return false;
   }
+  if (state.enabled) return true;
   setState({ supported: true, error: null });
   try {
     access = await navigator.requestMIDIAccess({ sysex: false });
@@ -92,6 +93,10 @@ export async function enableMidi(): Promise<boolean> {
       access?.inputs.forEach((input) => {
         input.onmidimessage = handleMessage;
       });
+      // A disconnect can swallow the note-off messages. Drop held notes so a
+      // phantom chord cannot block later chord matching.
+      if (state.held.length > 0) setState({ held: [] });
+      emitHeld();
       updateInputs();
     };
     updateInputs();

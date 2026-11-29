@@ -13,23 +13,32 @@ export function Recorder({ className = "" }: { className?: string }) {
   const stream = useRef<MediaStream | null>(null);
   const chunks = useRef<Blob[]>([]);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const starting = useRef(false);
+  const mounted = useRef(true);
+  const urlRef = useRef<string | null>(null);
 
   const clearTimer = () => {
     if (timer.current) clearInterval(timer.current);
     timer.current = null;
   };
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
       clearTimer();
-      recorder.current?.stop();
+      if (recorder.current && recorder.current.state !== "inactive") {
+        recorder.current.stop();
+      }
       stream.current?.getTracks().forEach((track) => track.stop());
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
+      stream.current = null;
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    };
+  }, []);
 
   const start = async () => {
+    if (starting.current || recording) return;
+    starting.current = true;
     setError(null);
     try {
       const media = await navigator.mediaDevices.getUserMedia({
@@ -39,8 +48,19 @@ export function Recorder({ className = "" }: { className?: string }) {
           autoGainControl: false,
         },
       });
+      if (!mounted.current) {
+        media.getTracks().forEach((track) => track.stop());
+        return;
+      }
       stream.current = media;
-      const next = new MediaRecorder(media);
+      let next: MediaRecorder;
+      try {
+        next = new MediaRecorder(media);
+      } catch {
+        media.getTracks().forEach((track) => track.stop());
+        stream.current = null;
+        throw new Error("recorder unsupported");
+      }
       recorder.current = next;
       chunks.current = [];
       next.ondataavailable = (event) => {
@@ -48,11 +68,14 @@ export function Recorder({ className = "" }: { className?: string }) {
       };
       next.onstop = () => {
         const blob = new Blob(chunks.current, { type: next.mimeType || "audio/webm" });
-        if (url) URL.revokeObjectURL(url);
-        setUrl(URL.createObjectURL(blob));
         media.getTracks().forEach((track) => track.stop());
-        stream.current = null;
+        if (stream.current === media) stream.current = null;
         clearTimer();
+        if (!mounted.current) return;
+        const nextUrl = URL.createObjectURL(blob);
+        if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+        urlRef.current = nextUrl;
+        setUrl(nextUrl);
         setRecording(false);
       };
       next.start();
@@ -60,13 +83,23 @@ export function Recorder({ className = "" }: { className?: string }) {
       setSeconds(0);
       timer.current = setInterval(() => setSeconds((value) => value + 1), 1000);
     } catch {
-      setError(t("recorder.error"));
-      setRecording(false);
+      if (stream.current) {
+        stream.current.getTracks().forEach((track) => track.stop());
+        stream.current = null;
+      }
+      if (mounted.current) {
+        setError(t("recorder.error"));
+        setRecording(false);
+      }
+    } finally {
+      starting.current = false;
     }
   };
 
   const stop = () => {
-    recorder.current?.stop();
+    if (recorder.current && recorder.current.state !== "inactive") {
+      recorder.current.stop();
+    }
   };
 
   return (

@@ -4,6 +4,8 @@ import { LessonView } from "@/components/LessonView";
 import { lessonBySlug } from "@/lib/curriculum";
 import { pick } from "@/lib/i18n/config";
 import { getLocale } from "@/lib/i18n/server";
+import { renderNoteText } from "@/lib/notes";
+import { getNoteFormat } from "@/lib/notes-server";
 
 export async function generateMetadata({
   params,
@@ -14,9 +16,10 @@ export async function generateMetadata({
   const lesson = lessonBySlug(slug);
   if (!lesson) return { title: "Mozart Teacher" };
   const locale = await getLocale();
+  const noteFormat = await getNoteFormat(locale);
   return {
-    title: `${pick(lesson.title, locale)} — Mozart Teacher`,
-    description: pick(lesson.summary, locale),
+    title: `${renderNoteText(pick(lesson.title, locale), noteFormat)} — Mozart Teacher`,
+    description: renderNoteText(pick(lesson.summary, locale), noteFormat),
   };
 }
 

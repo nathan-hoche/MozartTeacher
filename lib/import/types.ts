@@ -28,6 +28,8 @@ export type ParsedScore = {
   left?: ImportedNote[];
   meter: ImportMeter;
   clef: "treble" | "bass";
+  /** Written key signature when the source provides one, e.g. "G", "Bb", "Am". */
+  keySignature?: string;
   warnings: ImportWarning[];
 };
 

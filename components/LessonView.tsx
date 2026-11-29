@@ -17,10 +17,10 @@ import {
   type Lesson,
 } from "@/lib/curriculum";
 import { useLocale } from "@/lib/i18n/client";
-import { pick } from "@/lib/i18n/config";
+import { pick, type Localized } from "@/lib/i18n/config";
 import { markLessonComplete, useProgress } from "@/lib/progress";
 import { snapToWhiteRange } from "@/lib/music";
-import { formatName } from "@/lib/notes";
+import { formatName, renderNoteText } from "@/lib/notes";
 import { useNoteFormat } from "@/components/NoteFormatProvider";
 
 function Quiz({ block }: { block: Extract<Block, { kind: "quiz" }> }) {
@@ -28,10 +28,12 @@ function Quiz({ block }: { block: Extract<Block, { kind: "quiz" }> }) {
   const answered = picked !== null;
   const { t } = useTranslation();
   const locale = useLocale();
+  const format = useNoteFormat();
+  const text = (value: Localized) => renderNoteText(pick(value, locale), format);
 
   return (
     <div className="rounded-xl border border-line bg-ink-2 p-5">
-      <p className="text-sm text-ivory">{pick(block.question, locale)}</p>
+      <p className="text-sm text-ivory">{text(block.question)}</p>
       <div className="mt-3 grid gap-2">
         {block.options.map((option, index) => {
           const correct = index === block.answer;
@@ -41,20 +43,20 @@ function Quiz({ block }: { block: Extract<Block, { kind: "quiz" }> }) {
           else if (answered && chosen) tone = "border-rose/60 bg-rose/5 text-rose";
           return (
             <button
-              key={pick(option, locale)}
+              key={text(option)}
               type="button"
               disabled={answered}
               onClick={() => setPicked(index)}
               className={`rounded-lg border px-4 py-2.5 text-left text-sm transition-colors ${tone}`}
             >
-              {pick(option, locale)}
+              {text(option)}
             </button>
           );
         })}
       </div>
       {answered ? (
         <>
-          <p className="mt-3 text-xs leading-relaxed text-muted">{pick(block.explain, locale)}</p>
+          <p className="mt-3 text-xs leading-relaxed text-muted">{text(block.explain)}</p>
           <button
             type="button"
             className="mt-2 text-xs text-brass hover:underline"
@@ -73,6 +75,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const format = useNoteFormat();
+  const text = (value: Localized) => renderNoteText(pick(value, locale), format);
   const index = LESSONS.findIndex((item) => item.slug === lesson.slug);
   const prev = index > 0 ? LESSONS[index - 1] : null;
   const next = index < LESSONS.length - 1 ? LESSONS[index + 1] : null;
@@ -110,9 +113,9 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
           ) : null}
         </div>
         <h1 className="display mt-3 text-[clamp(2.2rem,5vw,3.4rem)] text-ivory">
-          {pick(lesson.title, locale)}
+          {text(lesson.title)}
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted">{pick(lesson.summary, locale)}</p>
+        <p className="mt-3 text-sm leading-relaxed text-muted">{text(lesson.summary)}</p>
       </header>
 
       <div className="mx-auto max-w-3xl space-y-6">
@@ -126,13 +129,13 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             case "p":
               return (
                 <p key={key} className="text-[15px] leading-[1.8] text-[#cfd3d8]">
-                  {pick(block.text, locale)}
+                  {text(block.text)}
                 </p>
               );
             case "h":
               return (
                 <h2 key={key} className="display pt-2 text-2xl text-ivory">
-                  {pick(block.text, locale)}
+                  {text(block.text)}
                 </h2>
               );
             case "staff":
@@ -159,7 +162,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                     coda={block.coda}
                     segno={block.segno}
                     repeat={block.repeat}
-                    caption={block.caption ? pick(block.caption, locale) : undefined}
+                    caption={block.caption ? text(block.caption) : undefined}
                   />
                 </div>
               );
@@ -180,7 +183,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                   />
                   {block.caption ? (
                     <p className="mt-3 text-center text-xs text-muted">
-                      {pick(block.caption, locale)}
+                      {text(block.caption)}
                     </p>
                   ) : null}
                 </div>
@@ -190,10 +193,10 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               return (
                 <aside key={key} className="rounded-xl border border-brass/25 bg-brass/[0.04] p-5">
                   <p className="text-[11px] uppercase tracking-[0.16em] text-brass">
-                    {pick(block.title, locale)}
+                    {text(block.title)}
                   </p>
                   <p className="mt-2 text-sm leading-relaxed text-[#d8d2c6]">
-                    {pick(block.text, locale)}
+                    {text(block.text)}
                   </p>
                 </aside>
               );
@@ -227,7 +230,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             sessionId={lesson.slug}
             nextHref={next ? `/learn/${next.slug}` : undefined}
             nextLabel={
-              next ? t("lessonUI.nextLabel", { title: pick(next.title, locale) }) : undefined
+              next ? t("lessonUI.nextLabel", { title: text(next.title) }) : undefined
             }
           />
         </section>
@@ -260,7 +263,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               {t("lessonUI.previous")}
             </span>
             <span className="mt-1 block text-sm text-ivory transition-colors group-hover:text-brass">
-              ← {pick(prev.title, locale)}
+              ← {text(prev.title)}
             </span>
           </Link>
         ) : (
@@ -275,7 +278,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               {t("lessonUI.next")}
             </span>
             <span className="mt-1 block text-sm text-ivory transition-colors group-hover:text-brass">
-              {pick(next.title, locale)} →
+              {text(next.title)} →
             </span>
           </Link>
         ) : (

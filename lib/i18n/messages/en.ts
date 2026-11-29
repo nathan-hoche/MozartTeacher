@@ -336,7 +336,8 @@ export const en: Messages = {
       "The graded course, a public-domain library, and your own imports. Each piece stops at every note until you play it.",
     all: "All levels",
     level: "Level {{level}}",
-    notes: "{{count}} notes",
+    notes_one: "{{count}} note",
+    notes_other: "{{count}} notes",
     new: "New",
     best: "Best {{percent}}%",
     back: "← Songbook",
@@ -388,6 +389,8 @@ export const en: Messages = {
     importError_invalidJson: "This file is not valid JSON.",
     importError_invalidShape:
       "This file does not look like a songbook backup.",
+    importError_quota:
+      "Could not save the pieces: local storage is full or unavailable.",
   },
 
   rhythm: {
@@ -411,7 +414,8 @@ export const en: Messages = {
     early: "early",
     late: "late",
     miss: "missed",
-    micHint: "The mic listens for attacks — play a note or clap.",
+    micHint:
+      "The mic listens for attacks — play a note or clap. Use headphones so the metronome click is not counted.",
   },
 
   ear: {
@@ -475,7 +479,6 @@ export const en: Messages = {
     kindRhythm: "Rhythm",
     kindEar: "Ear",
     accuracy: "{{percent}}%",
-    notesCount: "{{count}} notes",
     timing: "{{ms}} ms timing",
   },
 
@@ -508,6 +511,8 @@ export const en: Messages = {
     errorSize: "File too large (4 MB maximum).",
     errorParse: "Could not read this file.",
     errorRead: "Could not read the file.",
+    errorSave:
+      "Could not save the piece: local storage is unavailable or full.",
     errorEmpty: "Paste some text first.",
     errorTooMany: "This piece has too many notes. Import a shorter excerpt.",
     format_abc: "ABC",
@@ -592,7 +597,7 @@ export const en: Messages = {
     intro: "Choose how the app names notes, and which language it speaks.",
     noteNamesTitle: "Note names",
     noteNamesText:
-      "Everything follows this choice: keyboard, staff, exercises and feedback.",
+      "Everything follows this choice: keyboard, staff, lessons, exercises and feedback.",
     lettersName: "Letters",
     lettersDesc: "C, D, E… the international notation.",
     solfegeName: "Solfège",
@@ -604,7 +609,9 @@ export const en: Messages = {
     languageText:
       "The interface and lessons are available in French and English. French is the default.",
     progressTitle: "Progress",
-    progressText:
+    progressText_one:
+      "{{count}} note answered · {{percent}}% accuracy. Stored only in this browser.",
+    progressText_other:
       "{{count}} notes answered · {{percent}}% accuracy. Stored only in this browser.",
     reset: "Reset progress",
     resetConfirm: "Yes, erase it",

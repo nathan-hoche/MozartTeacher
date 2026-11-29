@@ -8,6 +8,8 @@ import { pick } from "@/lib/i18n/config";
 import { fr } from "@/lib/i18n/messages/fr";
 import { en } from "@/lib/i18n/messages/en";
 import { getLocale } from "@/lib/i18n/server";
+import { getNoteFormat } from "@/lib/notes-server";
+import { renderNoteText } from "@/lib/notes";
 import { allPieceBySlug, pieceNeighbours } from "@/lib/pieces";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -17,9 +19,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const piece = allPieceBySlug(slug);
   if (!piece) return { title: "Mozart Teacher" };
   const locale = await getLocale();
+  const noteFormat = await getNoteFormat(locale);
   return {
-    title: `${pick(piece.title, locale)} — Mozart Teacher`,
-    description: pick(piece.hint, locale),
+    title: `${renderNoteText(pick(piece.title, locale), noteFormat)} — Mozart Teacher`,
+    description: renderNoteText(pick(piece.hint, locale), noteFormat),
   };
 }
 
@@ -29,7 +32,11 @@ export default async function PiecePage({ params }: Params) {
   if (!piece) notFound();
 
   const locale = await getLocale();
+  const noteFormat = await getNoteFormat(locale);
   const messages = locale === "en" ? en : fr;
+  const notesLabel = (
+    piece.notes.length === 1 ? messages.songbook.notes_one : messages.songbook.notes_other
+  ).replace("{{count}}", String(piece.notes.length));
   const { previous: prev, next } = pieceNeighbours(piece);
   const meter = piece.meter ?? [4, 4];
 
@@ -44,15 +51,15 @@ export default async function PiecePage({ params }: Params) {
           {(messages.songbook as Record<string, string>)[PIECE_CATEGORY_KEY[piece.category]]}
         </p>
         <h1 className="display mt-2 text-4xl text-ivory sm:text-5xl">
-          {pick(piece.title, locale)}
+          {renderNoteText(pick(piece.title, locale), noteFormat)}
         </h1>
         <p className="mt-2 text-xs text-muted">
-          {pick(piece.composer, locale)} · {messages.common.level.replace("{{level}}", String(piece.level))} ·{" "}
-          {messages.songbook.notes.replace("{{count}}", String(piece.notes.length))} ·{" "}
+          {renderNoteText(pick(piece.composer, locale), noteFormat)} · {messages.common.level.replace("{{level}}", String(piece.level))} ·{" "}
+          {notesLabel} ·{" "}
           {meter[0]}/{meter[1]}
         </p>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-          {pick(piece.hint, locale)}
+          {renderNoteText(pick(piece.hint, locale), noteFormat)}
         </p>
       </header>
 
@@ -78,7 +85,10 @@ export default async function PiecePage({ params }: Params) {
           <h2 className="display text-xl text-ivory">{messages.playPage.pulseTitle}</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted">{messages.playPage.pulseText}</p>
         </div>
-        <Metronome initialBpm={piece.bpm > 120 ? 80 : piece.bpm} />
+        <Metronome
+          initialBpm={piece.bpm > 120 ? 80 : piece.bpm}
+          beatsPerBar={Math.max(1, (meter[0] * 4) / meter[1])}
+        />
       </div>
 
       <nav className="grid gap-3 border-t border-line pt-8 sm:grid-cols-2">
@@ -91,7 +101,7 @@ export default async function PiecePage({ params }: Params) {
               {messages.lessonUI.previous}
             </span>
             <span className="mt-1 block text-sm text-ivory transition-colors group-hover:text-brass">
-              ← {pick(prev.title, locale)}
+              ← {renderNoteText(pick(prev.title, locale), noteFormat)}
             </span>
           </Link>
         ) : (
@@ -106,7 +116,7 @@ export default async function PiecePage({ params }: Params) {
               {messages.lessonUI.next}
             </span>
             <span className="mt-1 block text-sm text-ivory transition-colors group-hover:text-brass">
-              {pick(next.title, locale)} →
+              {renderNoteText(pick(next.title, locale), noteFormat)} →
             </span>
           </Link>
         ) : (

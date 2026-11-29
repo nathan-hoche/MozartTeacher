@@ -27,6 +27,24 @@ const TYPE_BEATS: Record<string, number> = {
   "64th": 0.0625,
 };
 
+const FIFTHS_TO_MAJOR: Record<number, string> = {
+  0: "C",
+  1: "G",
+  2: "D",
+  3: "A",
+  4: "E",
+  5: "B",
+  6: "F#",
+  7: "C#",
+  [-1]: "F",
+  [-2]: "Bb",
+  [-3]: "Eb",
+  [-4]: "Ab",
+  [-5]: "Db",
+  [-6]: "Gb",
+  [-7]: "Cb",
+};
+
 type RawNote = {
   onset: number;
   midi: number;
@@ -73,21 +91,27 @@ function pitchOf(body: string): number | null {
   const block = /<pitch>([\s\S]*?)<\/pitch>/.exec(body);
   if (!block) return null;
   const step = textOf(block[1], "step").toUpperCase();
-  const octave = Number(textOf(block[1], "octave"));
+  const octaveText = textOf(block[1], "octave");
+  if (!octaveText) return null;
+  const octave = Number(octaveText);
   const alter = Number(textOf(block[1], "alter") || 0);
   const base = LETTER_SEMITONE[step];
   if (base === undefined || !Number.isFinite(octave)) return null;
   return (octave + 1) * 12 + base + (Number.isFinite(alter) ? alter : 0);
 }
 
-function clefsFromAttributes(body: string, clefs: Map<number, "treble" | "bass">) {
+function clefsFromAttributes(
+  body: string,
+  clefs: Map<string, "treble" | "bass">,
+  partIndex: number,
+) {
   const clefBlocks = [...body.matchAll(/<clef\b([^>]*)>([\s\S]*?)<\/clef>/g)];
   for (const [, attrs, inner] of clefBlocks) {
     const numberMatch = /number="(\d+)"/.exec(attrs);
     const staff = numberMatch ? Number(numberMatch[1]) : 1;
     const sign = textOf(inner, "sign").toUpperCase();
-    if (sign === "F") clefs.set(staff, "bass");
-    else if (sign === "G") clefs.set(staff, "treble");
+    if (sign === "F") clefs.set(`${partIndex}:${staff}`, "bass");
+    else if (sign === "G") clefs.set(`${partIndex}:${staff}`, "treble");
   }
 }
 
@@ -116,7 +140,17 @@ function groupToNotes(events: RawNote[]): ImportedNote[] {
     );
     const previous = notes[notes.length - 1];
     const tied = group.notes.some((note) => note.tieStop);
-    if (previous && midis.length === 1 && previous.midi === midis[0] && tied) {
+    const previousMidis = previous
+      ? previous.midis && previous.midis.length > 0
+        ? previous.midis
+        : [previous.midi]
+      : [];
+    if (
+      previous &&
+      tied &&
+      previousMidis.length === midis.length &&
+      previousMidis.every((value, index) => value === midis[index])
+    ) {
       previous.beats += beats;
       continue;
     }
@@ -157,8 +191,9 @@ export function parseMusicXml(source: string): ParseResult {
   const parts = partMatches.length > 0 ? partMatches.map((match) => match[1]) : [xml];
 
   const events: RawNote[] = [];
-  const clefs = new Map<number, "treble" | "bass">();
+  const clefs = new Map<string, "treble" | "bass">();
   let meter: ImportMeter = [4, 4];
+  let keySignature: string | undefined;
   let sawRest = false;
 
   parts.forEach((part, partIndex) => {
@@ -169,6 +204,9 @@ export function parseMusicXml(source: string): ParseResult {
     for (const measureMatch of measures) {
       const measure = measureMatch[1];
       let cursor = measureStart;
+      // A measure can contain <backup>; the next measure starts after the
+      // furthest point reached, not after the last (rewound) cursor.
+      let measureEnd = measureStart;
       const lastOnset = new Map<string, number>();
 
       const tokens = [
@@ -185,7 +223,12 @@ export function parseMusicXml(source: string): ParseResult {
           const beats = Number(textOf(body, "beats").split("+")[0]);
           const beatType = Number(textOf(body, "beat-type"));
           if (beats > 0 && beatType > 0) meter = [beats, beatType];
-          clefsFromAttributes(body, clefs);
+          const fifthsText = textOf(body, "fifths");
+          const fifths = Number(fifthsText);
+          if (fifthsText && Number.isFinite(fifths)) {
+            keySignature = FIFTHS_TO_MAJOR[fifths];
+          }
+          clefsFromAttributes(body, clefs, partIndex);
           continue;
         }
 
@@ -194,6 +237,7 @@ export function parseMusicXml(source: string): ParseResult {
           const beats = Number.isFinite(raw) ? raw / divisions : 0;
           cursor += kind === "forward" ? beats : -beats;
           if (cursor < measureStart) cursor = measureStart;
+          measureEnd = Math.max(measureEnd, cursor);
           continue;
         }
 
@@ -216,25 +260,32 @@ export function parseMusicXml(source: string): ParseResult {
         if (isRest) {
           sawRest = true;
           if (!isChord) cursor += beats;
+          measureEnd = Math.max(measureEnd, cursor);
           lastOnset.set(voiceKey, onset);
           continue;
         }
 
         const midi = pitchOf(body);
-        if (midi === null) continue;
+        if (midi === null) {
+          // Unpitched/percussion notes still occupy time in the bar.
+          if (!isChord) cursor += beats;
+          measureEnd = Math.max(measureEnd, cursor);
+          continue;
+        }
         const tieStart =
           /<tie\b[^>]*type="start"/.test(body) ||
           /<tied\b[^>]*type="start"/.test(body);
         const tieStop =
-          /<tie\b[^>]*type="stop"/.test(body) ||
-          /<tied\b[^>]*type="stop"/.test(body);
+          /<tie\b[^>]*type="(?:stop|continue)"/.test(body) ||
+          /<tied\b[^>]*type="(?:stop|continue)"/.test(body);
 
         events.push({ onset, midi, beats, staff, part: partIndex, voice, tieStart, tieStop });
         if (!isChord) cursor += beats;
+        measureEnd = Math.max(measureEnd, cursor);
         lastOnset.set(voiceKey, onset);
       }
 
-      measureStart = Math.max(cursor, measureStart);
+      measureStart = measureEnd;
     }
   });
 
@@ -254,7 +305,14 @@ export function parseMusicXml(source: string): ParseResult {
     leftEvents = events.filter((event) => event.part > 0);
   }
 
-  const rightClef = clefs.get(1) ?? "treble";
+  // A click/percussion/tacet first part should not hide a full second part.
+  if (rightEvents.length === 0 && leftEvents.length > 0) {
+    rightEvents = leftEvents;
+    leftEvents = [];
+  }
+
+  const rightPart = rightEvents[0]?.part ?? 0;
+  const rightClef = clefs.get(`${rightPart}:1`) ?? "treble";
   const notes = groupToNotes(rightEvents);
   const left = leftEvents.length > 0 ? groupToNotes(leftEvents) : undefined;
 
@@ -284,6 +342,7 @@ export function parseMusicXml(source: string): ParseResult {
       left,
       meter,
       clef: rightClef,
+      keySignature,
       warnings,
     },
   };

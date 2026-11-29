@@ -10,9 +10,9 @@ import { useNoteFormat } from "@/components/NoteFormatProvider";
 import { getEngine } from "@/lib/engine";
 import { useComputerKeyboard, useEngineState, useNoteListener } from "@/lib/hooks";
 import { useMidiChord } from "@/lib/midi";
-import { snapToWhiteRange } from "@/lib/music";
+import { snapToWhiteRange, keyUsesFlats } from "@/lib/music";
 import type { Clef } from "@/lib/music";
-import { formatNote, pitchClassLabel } from "@/lib/notes";
+import { formatNote, pitchClassLabel, renderNoteText } from "@/lib/notes";
 import { distanceText } from "@/lib/i18n/format";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
@@ -101,7 +101,10 @@ function mergeHands(right: Note[], left: Note[]): CombinedNote[] {
     const midis = [...new Set(bucket.midis)].sort((a, b) => a - b);
     return {
       midi: midis[midis.length - 1],
-      beats: next !== undefined ? Math.max(0.25, next - onset) : Math.max(0.25, bucket.beats),
+      beats:
+        next !== undefined
+          ? Math.max(bucket.beats, Math.max(0.25, next - onset))
+          : Math.max(0.25, bucket.beats),
       midis,
       rightIndex: bucket.rightIndex,
       leftIndex: bucket.leftIndex,
@@ -152,6 +155,10 @@ export function PlayAlong({
   const [showKey, setShowKey] = useState(false);
   const [countIn, setCountIn] = useState(false);
   const [practiceBpm, setPracticeBpm] = useState(piece.bpm);
+  const practiceBpmRef = useRef(practiceBpm);
+  useEffect(() => {
+    practiceBpmRef.current = practiceBpm;
+  }, [practiceBpm]);
   const [loop, setLoop] = useState<Loop | null>(null);
   const [demoing, setDemoing] = useState(false);
   const [timing, setTiming] = useState<Timing>(EMPTY_TIMING);
@@ -160,18 +167,29 @@ export function PlayAlong({
   const indexRef = useRef(0);
   const hitRef = useRef(false);
   const noteStartedAt = useRef(0);
+  /** False during the tempo count-in, so warm-up notes are not graded. */
+  const tempoReady = useRef(true);
+  const capturingRef = useRef(false);
+  const phaseRef = useRef(phase);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tempoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const demoTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const demoToken = useRef(0);
 
   const hasLeft = Boolean(piece.left && piece.left.length > 0);
+  const spellFlats = keyUsesFlats(piece.keySignature);
   const rightNotes = useMemo(
     () => expandRepeats(piece.notes, piece.repeats),
     [piece],
   );
   const leftNotes = useMemo<Note[]>(
-    () => (piece.left ? piece.left : []),
+    () =>
+      piece.left
+        ? expandRepeats(
+            piece.left,
+            piece.repeats && piece.left.length === piece.notes.length ? piece.repeats : undefined,
+          )
+        : [],
     [piece],
   );
   const activeNotes = useMemo<CombinedNote[]>(() => {
@@ -184,11 +202,13 @@ export function PlayAlong({
   const activeClef: Clef = hand === "left" ? "bass" : "treble";
   const total = activeNotes.length;
   const note = activeNotes[index] ?? activeNotes[0];
-  const title = pick(piece.title, locale);
+  const title = renderNoteText(pick(piece.title, locale), format);
   const hint = piece.slug.startsWith("local-")
     ? t("importPiece.hint")
-    : pick(piece.hint, locale);
-  const midis = activeNotes.map((entry) => entry.midi);
+    : renderNoteText(pick(piece.hint, locale), format);
+  const midis = activeNotes.flatMap((entry) =>
+    entry.midis && entry.midis.length > 0 ? entry.midis : [entry.midi],
+  );
 
   const [meterNumerator, meterDenominator] = piece.meter ?? [4, 4];
   const beatsPerBar = Math.max(1, (meterNumerator * 4) / meterDenominator);
@@ -238,18 +258,19 @@ export function PlayAlong({
       // A demo still unlocking when the page goes away must not start later.
       demoToken.current += 1;
       clearTimers();
+      savePracticeBpm(piece.slug, practiceBpmRef.current);
     },
-    [clearTimers],
+    [clearTimers, piece.slug],
   );
 
   useEffect(() => {
     // Deferred so the server render and the first client render agree.
     const id = setTimeout(() => {
       const saved = loadPracticeBpm(piece.slug);
-      if (saved) setPracticeBpm(saved);
+      setPracticeBpm(saved ? Math.min(saved, maxTempo) : piece.bpm);
     }, 0);
     return () => clearTimeout(id);
-  }, [piece.slug]);
+  }, [piece.slug, piece.bpm, maxTempo]);
 
   useEffect(() => {
     const id = setTimeout(() => savePracticeBpm(piece.slug, practiceBpm), 400);
@@ -267,6 +288,7 @@ export function PlayAlong({
     const start = loop?.start ?? 0;
     indexRef.current = start;
     hitRef.current = false;
+    tempoReady.current = true;
     setIndex(start);
     setHits(0);
     setErrors(0);
@@ -310,7 +332,8 @@ export function PlayAlong({
     const end = loop?.end ?? notes.length;
     setCountIn(true);
     setTiming(EMPTY_TIMING);
-    getEngine().startMetronome(practiceBpm, 4, () => {});
+    tempoReady.current = false;
+    getEngine().startMetronome(practiceBpm, beatsPerBar, () => {});
 
     const step = (i: number) => {
       if (i >= end) {
@@ -328,7 +351,8 @@ export function PlayAlong({
       hitRef.current = false;
       noteStartedAt.current = performance.now();
       setFeedback(null);
-      const ms = Math.max(220, notes[i].beats * beatMs);
+      setWrong(null);
+      const ms = Math.max(120, notes[i].beats * beatMs);
       tempoTimer.current = setTimeout(() => {
         const hit = hitRef.current;
         if (hit) {
@@ -349,9 +373,10 @@ export function PlayAlong({
     // One bar of count-in, then follow the written rhythm.
     tempoTimer.current = setTimeout(() => {
       setCountIn(false);
+      tempoReady.current = true;
       step(start);
-    }, 4 * beatMs);
-  }, [activeNotes, clearTimers, format, loop, practiceBpm, t]);
+    }, beatsPerBar * beatMs);
+  }, [activeNotes, beatsPerBar, clearTimers, format, loop, practiceBpm, t]);
 
   const playDemo = useCallback(async () => {
     const token = ++demoToken.current;
@@ -388,7 +413,9 @@ export function PlayAlong({
 
   const answer = useCallback(
     (midi: number, source?: "mic" | "midi") => {
+      if (capturingRef.current) return;
       if (phase !== "playing" || !note) return;
+      if (mode === "tempo" && !tempoReady.current) return;
       const target = activeNotes[indexRef.current];
       if (!target) return;
 
@@ -449,6 +476,7 @@ export function PlayAlong({
 
   const acceptChordTarget = useCallback(
     (target: Note) => {
+      if (mode === "tempo" && !tempoReady.current) return;
       if (mode === "tempo") {
         if (hitRef.current) return;
         hitRef.current = true;
@@ -477,6 +505,7 @@ export function PlayAlong({
   );
 
   useMidiChord((held) => {
+    if (capturingRef.current) return;
     if (phase !== "playing") return;
     const target = activeNotes[indexRef.current];
     if (!target?.midis || target.midis.length < 2) return;
@@ -492,11 +521,14 @@ export function PlayAlong({
   });
 
   const captureChord = useCallback(async () => {
-    const target = activeNotes[indexRef.current];
+    const at = indexRef.current;
+    const target = activeNotes[at];
     if (!target?.midis || target.midis.length < 2 || capturingChord) return;
+    capturingRef.current = true;
     setCapturingChord(true);
     try {
       const result = await transcribeMicrophone(1600);
+      if (indexRef.current !== at || phaseRef.current !== "playing") return;
       const targetClasses = pitchClassSet(target.midis);
       const heard = result.pitchClasses;
       if (
@@ -510,19 +542,25 @@ export function PlayAlong({
     } catch {
       setFeedback(t("player.chordCaptureError"));
     } finally {
+      capturingRef.current = false;
       setCapturingChord(false);
     }
   }, [acceptChordTarget, activeNotes, capturingChord, t]);
 
   useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+
+  useEffect(() => {
     if (phase !== "done") return;
     const answered = hits + errors;
-    const accuracy = answered > 0 ? hits / answered : 0;
+    const accuracy = practiceTotal > 0 ? hits / practiceTotal : 0;
     recordSession(piece.slug, accuracy, {
       kind: "piece",
       notes: practiceTotal,
       label: title,
       timing: timing.count > 0 ? timing.sumAbs / timing.count : undefined,
+      complete: loop === null && answered >= practiceTotal,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
@@ -590,7 +628,9 @@ export function PlayAlong({
             }
             names={
               showNames
-                ? system.notes.map((entry) => pitchClassLabel(entry.midi % 12, format))
+                ? system.notes.map((entry) =>
+                    pitchClassLabel(entry.midi % 12, format, spellFlats),
+                  )
                 : undefined
             }
           />
@@ -641,7 +681,7 @@ export function PlayAlong({
                   : undefined
               }
               clef={activeClef}
-              keySignature={hand === "right" ? piece.keySignature : undefined}
+              keySignature={piece.keySignature}
               timeSignature={`${meterNumerator}/${meterDenominator}`}
               beatsPerBar={beatsPerBar}
               height={125}
@@ -655,7 +695,9 @@ export function PlayAlong({
               }
               names={
                 showNames
-                  ? system.notes.map((entry) => pitchClassLabel(entry.midi % 12, format))
+                  ? system.notes.map((entry) =>
+                      pitchClassLabel(entry.midi % 12, format, spellFlats),
+                    )
                   : undefined
               }
             />
@@ -672,7 +714,7 @@ export function PlayAlong({
         {showHeading ? (
           <>
             <p className="text-[11px] uppercase tracking-[0.18em] text-brass">
-              {pick(piece.composer, locale)}
+              {renderNoteText(pick(piece.composer, locale), format)}
             </p>
             <h2 className="display mt-2 text-3xl text-ivory">{title}</h2>
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
@@ -688,7 +730,7 @@ export function PlayAlong({
             </p>
             <ol className="mt-2 space-y-1 text-xs leading-relaxed text-muted">
               {piece.practice.map((step) => (
-                <li key={pick(step, locale)}>· {pick(step, locale)}</li>
+                <li key={pick(step, locale)}>· {renderNoteText(pick(step, locale), format)}</li>
               ))}
             </ol>
           </div>
@@ -906,7 +948,7 @@ export function PlayAlong({
             type="button"
             className="btn btn-ghost"
             onClick={() => {
-              clearTimers();
+              cancelDemo();
               setPhase("ready");
             }}
           >

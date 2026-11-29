@@ -27,22 +27,40 @@ async function loadBasicPitch() {
     modelPromise = (async () => {
       const { BasicPitch } = await import("@spotify/basic-pitch");
       return new BasicPitch("/models/basic-pitch/model.json");
-    })();
+    })().catch((error) => {
+      // Do not cache a failed load forever: a transient network error should
+      // be retryable on the next capture.
+      modelPromise = null;
+      throw error;
+    });
   }
   return (await modelPromise) as InstanceType<
     typeof import("@spotify/basic-pitch").BasicPitch
   >;
 }
 
+/** Basic Pitch accepts 22.05 kHz mono only; resample and downmix first. */
+async function toModelInput(buffer: AudioBuffer): Promise<AudioBuffer> {
+  if (buffer.sampleRate === 22050 && buffer.numberOfChannels === 1) return buffer;
+  const length = Math.max(1, Math.ceil(buffer.duration * 22050));
+  const offline = new OfflineAudioContext(1, length, 22050);
+  const source = offline.createBufferSource();
+  source.buffer = buffer;
+  source.connect(offline.destination);
+  source.start(0);
+  return offline.startRendering();
+}
+
 export async function transcribeBuffer(buffer: AudioBuffer): Promise<PolyphonicResult> {
   const { outputToNotesPoly, noteFramesToTime } = await import("@spotify/basic-pitch");
   const basicPitch = await loadBasicPitch();
+  const input = await toModelInput(buffer);
   const frames: number[][] = [];
   const onsets: number[][] = [];
   const contours: number[][] = [];
 
   await basicPitch.evaluateModel(
-    buffer,
+    input,
     (frame, onset, contour) => {
       frames.push(...frame);
       onsets.push(...onset);

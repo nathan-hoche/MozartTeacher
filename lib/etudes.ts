@@ -65,8 +65,8 @@ export const ETUDES: Piece[] = [
       n(60, 4),
     ],
     {
-      fr: "Une ligne par pas, sans saut. La main reste en position de do.",
-      en: "A stepwise line with no skips. The hand stays in C position.",
+      fr: "Une ligne par pas, sans saut. La main reste en position de {{C}}.",
+      en: "A stepwise line with no skips. The hand stays in {{C}} position.",
     },
     steps({
       fr: "Nommez chaque note avant de la jouer, puis jouez sans regarder vos doigts.",
@@ -137,12 +137,12 @@ export const ETUDES: Piece[] = [
       n(57, 4),
     ],
     {
-      fr: "En la mineur : la même main, une couleur plus sombre.",
-      en: "In A minor: the same hand, a darker colour.",
+      fr: "En {{A}} mineur : la même main, une couleur plus sombre.",
+      en: "In {{A}} minor: the same hand, a darker colour.",
     },
     steps({
-      fr: "Écoutez la tierce mineure entre la et do ; elle donne la couleur.",
-      en: "Listen to the minor third between A and C; it creates the colour.",
+      fr: "Écoutez la tierce mineure entre {{A}} et {{C}} ; elle donne la couleur.",
+      en: "Listen to the minor third between {{A}} and {{C}}; it creates the colour.",
     }),
   ),
   etude(
@@ -161,8 +161,8 @@ export const ETUDES: Piece[] = [
       n(67, 2), n(65),
     ],
     {
-      fr: "Une valse en fa : trois temps, un appui sur le premier.",
-      en: "A waltz in F: three beats, with weight on the first.",
+      fr: "Une valse en {{F}} : trois temps, un appui sur le premier.",
+      en: "A waltz in {{F}}: three beats, with weight on the first.",
     },
     steps({
       fr: "Comptez 1–2–3 à voix haute et accentuez le 1.",
@@ -206,11 +206,11 @@ export const ETUDES: Piece[] = [
       n(60, 4),
       n(60), n(62), n(64), n(65),
       n(67, 2), n(64, 2),
-      n(62, 4),
+      n(60, 4),
     ],
     {
-      fr: "Deux phrases : l'une monte et reste ouverte, l'autre revient à la tonique.",
-      en: "Two phrases: one rises and stays open, the other returns to the tonic.",
+      fr: "Une question qui monte, une réponse qui revient à la tonique, puis une phrase de clôture.",
+      en: "A question that rises, an answer that returns to the tonic, then a closing phrase.",
     },
     steps({
       fr: "Jouez la question en laissant la dernière note suspendue, puis répondez.",
@@ -330,8 +330,8 @@ export const ETUDES: Piece[] = [
       n(67, 4),
     ],
     {
-      fr: "Un accord déployé en sol : écoutez la quinte et l'octave.",
-      en: "A G chord spread out: listen for the fifth and the octave.",
+      fr: "Un accord déployé en {{G}} : écoutez la tierce et la quinte.",
+      en: "A {{G}} chord spread out: listen for the third and the fifth.",
     },
     steps({
       fr: "Jouez d'abord les trois notes ensemble, puis en arpège.",
@@ -346,7 +346,7 @@ export const ETUDES: Piece[] = [
     "F",
     [4, 4],
     [
-      n(65), n(67, 0.5), n(69, 0.5),
+      n(65, 2), n(67, 0.5), n(69, 0.5),
       n(70), n(69), n(67),
       n(65, 0.5), n(67, 0.5), n(69), n(70, 2),
       n(69, 2), n(67, 2),
@@ -402,8 +402,8 @@ export const ETUDES: Piece[] = [
       n(57, 4),
     ],
     {
-      fr: "Le même motif en la mineur, avec une réponse plus grave.",
-      en: "The same motif in A minor, with a lower answer.",
+      fr: "Le même motif en {{A}} mineur, avec une réponse plus grave.",
+      en: "The same motif in {{A}} minor, with a lower answer.",
     },
     steps({
       fr: "Comparez la couleur de la tierce mineure avec une tierce majeure.",
@@ -510,7 +510,7 @@ export const ETUDES: Piece[] = [
   ),
   etude(
     "round-in-g",
-    { fr: "Ronde en sol", en: "Round in G" },
+    { fr: "Ronde en {{G}}", en: "Round in {{G}}" },
     3,
     80,
     "G",

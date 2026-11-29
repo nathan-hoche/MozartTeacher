@@ -19,7 +19,7 @@ Your piano talks to the app through the laptop microphone: you play a note, the 
 - **Sight-reading drill** (`/reading`) — a note appears on a staff; you play it. Tracks accuracy and reaction time per note and re-weights weak notes into the next round.
 - **Songbook** (`/play`) — 60 pieces and 132 generated drills/reading shapes: the 37-piece graded course (levels 1–6), a 23-piece public-domain library, 120 drills, 12 sight-reading examples, and your own pieces. Search, level/category filters, sorting, per-item records, a practice-tempo slider, note-range section practice, and three progress-aware suggestions ("continue", "needs work", "next up").
 - **Left hand** — pieces with a bass part get right/left/both hands, a both-hands demo, and two-staff score display. MIDI compares simultaneous onsets across both hands; the microphone still hears one note at a time.
-- **Custom songs** — drop an ABC, MusicXML or MIDI file (or paste one) on `/play`. MusicXML preserves chords and a second staff as a simplified left hand; ABC and MIDI are reduced to one melody. The preview lets you edit title, composer and tempo before saving. The older `C4:1 D4:1 E4:2` text format is still available for typing by hand. Everything is stored in `localStorage`, with JSON export/import for backups.
+- **Custom songs** — drop an ABC, MusicXML or MIDI file (or paste one) on `/play`. MusicXML preserves chords and a second staff as a simplified left hand; MIDI keeps simultaneous chord tones, while ABC remains a single melody. The preview lets you edit title, composer and tempo before saving. The older `C4:1 D4:1 E4:2` text format is still available for typing by hand. Everything is stored in `localStorage`, with JSON export/import for backups.
 - **Public-domain library** — traditional tunes and classical themes, transcribed as readable ABC and bundled with the app. Sources and licences are listed on `/play/credits`.
 - **Rhythm trainer** (`/rhythm`) — metronome, mic onset detection (or space bar), early/late scoring per beat.
 - **Ear training** (`/ear`) — play back a note, or name an interval.
@@ -43,7 +43,7 @@ First load fetches a recorded grand piano (Salamander samples from `tonejs.githu
 
 | Concern | Choice |
 | --- | --- |
-| App | Next.js 16 (App Router, Cache Components), React 19, TypeScript |
+| App | Next.js 16 (App Router; request-rendered for cookie-based locale/format), React 19, TypeScript |
 | Styling | Tailwind CSS v4 |
 | Languages | [`i18next`](https://www.i18next.com/) + `react-i18next` (FR/EN) |
 | Pitch detection | [`pitchy`](https://github.com/ianprime0509/pitchy) — McLeod Pitch Method, ~45 analyses/sec |
@@ -107,8 +107,9 @@ and the licence of each tune travels with the data. To add music, write ABC in
 
 Importers accept ABC (`.abc`), MusicXML (`.xml`/`.musicxml`) and MIDI
 (`.mid`/`.midi`). MusicXML preserves chords and a second staff/part as a
-simplified left hand; ABC and MIDI are reduced to one melodic line. Rests and
-gaps are skipped rather than rendered, and repeat signs are played once.
+simplified left hand; MIDI keeps simultaneous chord tones; ABC remains one
+melodic line. Rests and gaps are merged into the previous note or skipped
+rather than rendered, and repeat signs are played once.
 Zipped `.mxl` files are not supported. Copyrighted music is never bundled; the
 local importer is the escape hatch for personal use, and nothing leaves the
 browser.
@@ -139,6 +140,8 @@ The app is **French by default**, with English available from the FR/EN switch i
   (`do4`) or **numbers** (`1⁴`). French defaults to solfège, English to letters, and the
   choice is stored in a `mozart_notes` cookie so the server renders the right labels.
   Octave digits follow scientific pitch notation in every format (`do4` = `C4` = middle C).
+  Lesson and piece copy uses `{{C4}}` note tokens, rendered with the same setting, so prose,
+  captions and quizzes always match the keyboard and staff.
 
 To add a language: extend `LOCALES` in `lib/i18n/config.ts`, add the catalog (TypeScript will
 list every missing key), and add the strings to `curriculum.ts`.
@@ -146,11 +149,11 @@ list every missing key), and add the strings to `curriculum.ts`.
 ## Known limits
 
 - **Microphone polyphony is clip-based.** Single-note feedback stays real-time through pitchy; chords through the microphone use Basic Pitch on a ~1.5 s clip. MIDI remains the low-latency path for chords and hands-together onsets.
-- **Hands are practised separately.** Two-hand pieces expose a hand switch plus a both-hands demo; they are not graded together, even with MIDI.
+- **Hands are practised separately by default.** Two-hand pieces expose a hand switch plus a both-hands demo. Both-hands mode grades the merged onsets (use MIDI for chords); it is not a full independent-hand assessment.
 - **Timing is reported, not deeply graded.** Tempo mode reports average absolute error and early/late counts; it does not yet model expressive timing or rubato.
 - **Advanced repertoire is still small.** Levels 4–6 have three public-domain excerpts plus one original chord etude.
 - **No copyrighted songs.** Disney/pop melodies are protected and never bundled. The local importer is for personal use only; imported music stays in `localStorage` and is never uploaded.
-- **Imports are not full engraving.** MusicXML keeps chords and splits two staves into right/left hands, but rests and gaps are skipped, multiple voices inside one staff are folded into chords, repeats are played once, and `.mxl` archives are not supported. ABC and MIDI remain monophonic.
+- **Imports are not full engraving.** MusicXML keeps chords and splits two staves into right/left hands, but rests and gaps are skipped, multiple voices inside one staff are folded into chords, repeats are played once, and `.mxl` archives are not supported. ABC remains monophonic; MIDI keeps block chords but not overlapping voices.
 - **Section practice repeats.** Selecting a note range loops it in both wait and tempo modes; press **Terminer** / **Finish** to end the run and record it.
 - Very low notes (below ~C3) are less reliable on a laptop mic — the fundamental gets weak.
 - The app's own piano sound can be picked up by the mic; use headphones for reference tones.

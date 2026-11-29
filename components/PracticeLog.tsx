@@ -6,7 +6,9 @@ import { LESSONS } from "@/lib/curriculum";
 import { ALL_PIECES } from "@/lib/pieces";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
+import { renderNoteText } from "@/lib/notes";
 import { useProgress, type PracticeSession, type SessionKind } from "@/lib/progress";
+import { useNoteFormat } from "@/components/NoteFormatProvider";
 
 const ICONS: Record<SessionKind, string> = {
   lesson: "◇",
@@ -37,6 +39,7 @@ export function PracticeLog({
 }) {
   const { t } = useTranslation();
   const locale = useLocale();
+  const format = useNoteFormat();
   const progress = useProgress();
   const sessions = progress.sessions.slice(0, limit);
 
@@ -44,11 +47,13 @@ export function PracticeLog({
     if (session.label) return session.label;
     if (session.kind === "lesson" || session.kind === "reading") {
       const lesson = LESSONS.find((entry) => entry.slug === session.id);
-      return lesson ? pick(lesson.title, locale) : t(`log.${KIND_KEY[session.kind]}`);
+      return lesson
+        ? renderNoteText(pick(lesson.title, locale), format)
+        : t(`log.${KIND_KEY[session.kind]}`);
     }
     if (session.kind === "piece") {
       const piece = ALL_PIECES.find((entry) => entry.slug === session.id);
-      return piece ? pick(piece.title, locale) : session.id;
+      return piece ? renderNoteText(pick(piece.title, locale), format) : session.id;
     }
     return t(`log.${KIND_KEY[session.kind]}`);
   };
@@ -82,8 +87,8 @@ export function PracticeLog({
         </p>
       ) : (
         <ul className="divide-y divide-line/60 rounded-xl border border-line bg-panel/40 px-4 sm:px-5">
-          {sessions.map((session) => (
-            <li key={`${session.at}-${session.id}`} className="flex items-center gap-3 py-3">
+          {sessions.map((session, index) => (
+            <li key={`${session.at}-${session.id}-${index}`} className="flex items-center gap-3 py-3">
               <span className="w-4 shrink-0 text-center text-brass" aria-hidden="true">
                 {ICONS[session.kind]}
               </span>
@@ -91,7 +96,7 @@ export function PracticeLog({
                 <p className="truncate text-sm text-ivory">{labelFor(session)}</p>
                 <p className="mt-0.5 text-[11px] text-muted">
                   {t(`log.${KIND_KEY[session.kind]}`)} · {dateFormat.format(session.at)}
-                  {session.notes > 0 ? ` · ${t("log.notesCount", { count: session.notes })}` : ""}
+                  {session.notes > 0 ? ` · ${t("common.noteCount", { count: session.notes })}` : ""}
                   {session.timing !== undefined
                     ? ` · ${t("log.timing", { ms: Math.round(session.timing) })}`
                     : ""}

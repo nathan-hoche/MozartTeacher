@@ -32,6 +32,29 @@ const BLACK = new Set([1, 3, 6, 8, 10]);
 
 export type Clef = "treble" | "bass";
 
+/** Key signatures that should spell black keys with flats. */
+const FLAT_KEYS = new Set([
+  "F",
+  "Bb",
+  "Eb",
+  "Ab",
+  "Db",
+  "Gb",
+  "Cb",
+  "Dm",
+  "Gm",
+  "Cm",
+  "Fm",
+  "Bbm",
+  "Ebm",
+  "Abm",
+  "Dbm",
+]);
+
+export function keyUsesFlats(keySignature?: string): boolean {
+  return Boolean(keySignature && FLAT_KEYS.has(keySignature));
+}
+
 export function midiToFrequency(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }

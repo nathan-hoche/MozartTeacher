@@ -9,7 +9,7 @@ import { MicMeter, EnableMic } from "@/components/Mic";
 import { getEngine } from "@/lib/engine";
 import { useComputerKeyboard, useEngineState, useNoteListener } from "@/lib/hooks";
 import { pitchClass, snapToWhiteRange } from "@/lib/music";
-import { formatNote, formatPitchClasses, pitchClassLabel } from "@/lib/notes";
+import { formatNote, formatPitchClasses, pitchClassLabel, renderNoteText } from "@/lib/notes";
 import { useNoteFormat } from "@/components/NoteFormatProvider";
 import { distanceText } from "@/lib/i18n/format";
 import { useLocale } from "@/lib/i18n/client";
@@ -77,6 +77,7 @@ export function ReadingDrill({
   const [stats, setStats] = useState<Stats>(EMPTY_STATS);
   const startedAt = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const answeredRef = useRef(false);
 
   const target = queue[index];
   const { low, high } = useMemo(() => rangeFor(config.pool), [config.pool]);
@@ -88,6 +89,7 @@ export function ReadingDrill({
 
   const showPrompt = useCallback((next: number) => {
     startedAt.current = performance.now();
+    answeredRef.current = false;
     setIndex(next);
     setStatus("listening");
     setFeedback(null);
@@ -107,17 +109,21 @@ export function ReadingDrill({
 
   useEffect(() => {
     if (phase === "done") {
-      const total = stats.correct + stats.wrong;
-      recordSession(sessionId, total > 0 ? stats.correct / total : 0, {
+      const expected = queue.length;
+      const answered = stats.correct + stats.wrong;
+      recordSession(sessionId, expected > 0 ? stats.correct / expected : 0, {
         kind: sessionKind,
-        notes: queue.length,
+        notes: expected,
+        complete: expected > 0 && answered >= expected,
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
   const advance = () => {
+    if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
+      timer.current = null;
       if (index + 1 >= queue.length) setPhase("done");
       else showPrompt(index + 1);
     }, 620);
@@ -125,12 +131,13 @@ export function ReadingDrill({
 
   const answer = useCallback(
     (midi: number) => {
-      if (phase !== "playing" || target === undefined || status === "correct") return;
+      if (phase !== "playing" || target === undefined || answeredRef.current) return;
 
       const matches = config.matchOctave ? midi === target : pitchClass(midi) === pitchClass(target);
       const elapsed = performance.now() - startedAt.current;
 
       if (matches) {
+        answeredRef.current = true;
         recordAnswer(target, true, elapsed);
         setStatus("correct");
         setWrongPick(null);
@@ -167,7 +174,7 @@ export function ReadingDrill({
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [phase, target, status, config.matchOctave, index, t, format],
+    [phase, target, config.matchOctave, index, t, format],
   );
 
   useNoteListener((event) => answer(event.midi));
@@ -191,7 +198,7 @@ export function ReadingDrill({
           {config.mode === "staff" ? t("drill.sightReading") : t("drill.findNote")}
         </p>
         <h2 className="display mt-3 text-3xl text-ivory">
-          {config.prompt ? pick(config.prompt, locale) : t("drill.ready")}
+          {config.prompt ? renderNoteText(pick(config.prompt, locale), format) : t("drill.ready")}
         </h2>
         <ul className="mt-6 space-y-3 text-sm leading-relaxed text-muted">
           <li className="flex gap-3">
@@ -331,6 +338,7 @@ export function ReadingDrill({
             <Staff
               notes={[target]}
               clef={config.clef}
+              keySignature={config.keySignature}
               height={165}
               highlight={status === "correct" ? 0 : undefined}
               names={

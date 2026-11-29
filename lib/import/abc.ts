@@ -19,7 +19,8 @@ const LETTER_SEMITONE: Record<string, number> = {
 const SHARP_ORDER = ["F", "C", "G", "D", "A", "E", "B"];
 const FLAT_ORDER = ["B", "E", "A", "D", "G", "C", "F"];
 
-const MAJOR_KEY_SIGNATURE: Record<string, number> = {
+/** Position on the circle of fifths for a written tonic. */
+const TONIC_FIFTHS: Record<string, number> = {
   C: 0,
   G: 1,
   D: 2,
@@ -28,6 +29,9 @@ const MAJOR_KEY_SIGNATURE: Record<string, number> = {
   B: 5,
   "F#": 6,
   "C#": 7,
+  "G#": 8,
+  "D#": 9,
+  "A#": 10,
   F: -1,
   Bb: -2,
   Eb: -3,
@@ -35,45 +39,49 @@ const MAJOR_KEY_SIGNATURE: Record<string, number> = {
   Db: -5,
   Gb: -6,
   Cb: -7,
+  Fb: -8,
 };
 
-/** Semitones from the mode's tonic to its relative major key. */
-const MODE_TO_MAJOR_OFFSET: Record<string, number> = {
+/** Mode offset on the circle of fifths relative to the major scale. */
+const MODE_FIFTHS: Record<string, number> = {
   major: 0,
   maj: 0,
   ionian: 0,
   ion: 0,
-  minor: 3,
-  min: 3,
-  m: 3,
-  aeolian: 3,
-  aeo: 3,
-  dorian: 10,
-  dor: 10,
-  phrygian: 8,
-  phr: 8,
-  lydian: 7,
-  lyd: 7,
-  mixolydian: 5,
-  mix: 5,
-  locrian: 1,
-  loc: 1,
+  lydian: 1,
+  lyd: 1,
+  mixolydian: -1,
+  mix: -1,
+  dorian: -2,
+  dor: -2,
+  minor: -3,
+  min: -3,
+  m: -3,
+  aeolian: -3,
+  aeo: -3,
+  phrygian: -4,
+  phr: -4,
+  locrian: -5,
+  loc: -5,
 };
 
-const PITCH_CLASS_MAJOR = [
-  "C",
-  "Db",
-  "D",
-  "Eb",
-  "E",
-  "F",
-  "F#",
-  "G",
-  "Ab",
-  "A",
-  "Bb",
-  "B",
-] as const;
+const MAJOR_BY_FIFTHS: Record<number, string> = {
+  0: "C",
+  1: "G",
+  2: "D",
+  3: "A",
+  4: "E",
+  5: "B",
+  6: "F#",
+  7: "C#",
+  [-1]: "F",
+  [-2]: "Bb",
+  [-3]: "Eb",
+  [-4]: "Ab",
+  [-5]: "Db",
+  [-6]: "Gb",
+  [-7]: "Cb",
+};
 
 function parseMeter(value: string): ImportMeter {
   const clean = value.trim();
@@ -86,15 +94,34 @@ function parseMeter(value: string): ImportMeter {
 
 function parseFraction(value: string): [number, number] | null {
   const match = /(\d+)\s*\/\s*(\d+)/.exec(value);
-  if (!match) return null;
-  const denominator = Number(match[2]);
-  if (!denominator) return null;
-  return [Number(match[1]), denominator];
+  if (match) {
+    const denominator = Number(match[2]);
+    if (!denominator) return null;
+    return [Number(match[1]), denominator];
+  }
+  const whole = /^\s*(\d+)\s*$/.exec(value);
+  return whole ? [Number(whole[1]), 1] : null;
 }
 
 function parseTempo(value: string): number | null {
-  const equals = /=\s*(\d{2,3})/.exec(value);
-  if (equals) return Number(equals[1]);
+  const equals = value.indexOf("=");
+  if (equals >= 0) {
+    const left = value.slice(0, equals);
+    const right = value.slice(equals + 1);
+    const bpmMatch = /(\d{2,3})/.exec(right);
+    if (!bpmMatch) return null;
+    const bpm = Number(bpmMatch[1]);
+    // Q:3/8=50 means 50 dotted-quarter beats per minute. The player works in
+    // quarter-note BPM, so multiply by the note-unit length.
+    const fractions = [...left.matchAll(/(\d+)\s*\/\s*(\d+)/g)];
+    if (fractions.length === 0) return bpm;
+    const quarterBeats = fractions.reduce(
+      (sum, [, numerator, denominator]) =>
+        sum + Number(numerator) / Number(denominator),
+      0,
+    );
+    return Math.round(bpm * 4 * quarterBeats);
+  }
   const bare = /^\s*(\d{2,3})/.exec(value);
   if (bare) return Number(bare[1]);
   return null;
@@ -104,34 +131,37 @@ type KeySignature = {
   /** letter -> semitone offset (e.g. F -> 1 in G major) */
   accidentals: Map<string, number>;
   name: string;
+  /** VexFlow-compatible key signature, e.g. "G", "Bb", "Am", "Dm". */
+  signature: string;
 };
 
 function parseKey(value: string): KeySignature {
   const token = value.trim().split(/\s+/)[0] ?? "C";
   const match = /^([A-G])([#b]?)(.*)$/i.exec(token);
-  if (!match) return { accidentals: new Map(), name: "C" };
+  if (!match) return { accidentals: new Map(), name: "C", signature: "C" };
   const letter = match[1].toUpperCase();
   const tonic = `${letter}${match[2] ?? ""}`;
   const mode = (match[3] ?? "").toLowerCase();
-  const modeKey = Object.keys(MODE_TO_MAJOR_OFFSET)
+  const modeKey = Object.keys(MODE_FIFTHS)
     .sort((a, b) => b.length - a.length)
     .find((key) => mode.startsWith(key));
 
-  const tonicPc =
-    (LETTER_SEMITONE[letter] + (tonic.endsWith("#") ? 1 : tonic.endsWith("b") ? -1 : 0) + 12) %
-    12;
-  const offset = modeKey ? MODE_TO_MAJOR_OFFSET[modeKey] : 0;
-  const majorName = PITCH_CLASS_MAJOR[(tonicPc + offset + 12) % 12];
-  const count = MAJOR_KEY_SIGNATURE[majorName] ?? 0;
+  const count =
+    (TONIC_FIFTHS[tonic] ?? 0) + (modeKey ? MODE_FIFTHS[modeKey] : 0);
   const accidentals = new Map<string, number>();
 
   if (count > 0) {
-    for (const note of SHARP_ORDER.slice(0, count)) accidentals.set(note, 1);
+    for (const note of SHARP_ORDER.slice(0, Math.min(count, 7))) accidentals.set(note, 1);
   } else if (count < 0) {
-    for (const note of FLAT_ORDER.slice(0, -count)) accidentals.set(note, -1);
+    for (const note of FLAT_ORDER.slice(0, Math.min(-count, 7))) accidentals.set(note, -1);
   }
 
-  return { accidentals, name: tonic };
+  const minor = Boolean(modeKey && ["minor", "min", "m", "aeolian", "aeo"].includes(modeKey));
+  const signature = minor
+    ? `${tonic}m`
+    : MAJOR_BY_FIFTHS[count] ?? tonic;
+
+  return { accidentals, name: tonic, signature };
 }
 
 function abcPitch(letter: string, marks: string, accidental: number): number {
@@ -231,13 +261,20 @@ export function parseAbc(source: string): ParseResult {
   let composer = "";
   let meter: ImportMeter = [4, 4];
   let defaultLength: [number, number] = [1, 8];
+  let sawLength = false;
   let tempo: number | null = null;
   let key = parseKey("C");
   let bodyRaw = "";
   let inBody = false;
-  let voiceSeen = false;
+  let firstVoice: string | null = null;
 
   for (const line of lines) {
+    if (!line.trim()) {
+      // In ABC an empty line ends the tune. It must not be mistaken for prose
+      // that follows a complete tune.
+      if (inBody) break;
+      continue;
+    }
     const withoutComment = line.replace(/%.*$/, "");
     if (!withoutComment.trim()) continue;
     if (withoutComment.trimStart().startsWith("%%")) continue;
@@ -265,7 +302,10 @@ export function parseAbc(source: string): ParseResult {
       }
       if (code === "L") {
         const fraction = parseFraction(value);
-        if (fraction) defaultLength = fraction;
+        if (fraction) {
+          defaultLength = fraction;
+          sawLength = true;
+        }
         continue;
       }
       if (code === "Q") {
@@ -278,12 +318,13 @@ export function parseAbc(source: string): ParseResult {
         continue;
       }
       if (code === "V") {
-        if (!inBody) continue;
-        if (!voiceSeen) {
-          voiceSeen = true;
+        const voice = value.split(/\s+/)[0] || "";
+        if (!firstVoice) {
+          firstVoice = voice;
           continue;
         }
-        break;
+        if (inBody && voice !== firstVoice) break;
+        continue;
       }
       continue;
     }
@@ -293,6 +334,10 @@ export function parseAbc(source: string): ParseResult {
 
   if (!inBody) {
     return { ok: false, error: "This ABC file has no K: (key) field." };
+  }
+  if (!sawLength) {
+    const meterDecimal = meter[0] / meter[1];
+    defaultLength = meterDecimal < 0.75 ? [1, 16] : [1, 8];
   }
 
   const { body, hadRepeat, hadEnding } = cleanBody(bodyRaw);
@@ -338,8 +383,23 @@ export function parseAbc(source: string): ParseResult {
       const tuplet = /^\((\d+)/.exec(body.slice(index));
       if (tuplet) {
         const count = Number(tuplet[1]);
+        const compound = meter[1] === 8 && meter[0] % 3 === 0;
+        const occupied =
+          count === 2
+            ? 3
+            : count === 3
+              ? 2
+              : count === 4
+                ? 3
+                : count === 6
+                  ? 2
+                  : count === 8
+                    ? 3
+                    : compound
+                      ? 3
+                      : 2;
         tupletRemaining = count;
-        tupletScale = count === 2 ? 1.5 : (count - 1) / count;
+        tupletScale = occupied / count;
         index += tuplet[0].length;
       } else {
         index++;
@@ -400,10 +460,11 @@ export function parseAbc(source: string): ParseResult {
       const token = rest[1];
       const length = readLength(body, index + 1);
       index = length.next;
-      const beats =
-        token === "Z" && length.multiplier === 1
-          ? meterBeats
+      const rawBeats =
+        token === "Z"
+          ? length.multiplier * meterBeats
           : length.multiplier * defaultBeats;
+      const beats = addBeats(rawBeats);
       if (lastNote && beats > 0) {
         lastNote.beats += beats;
         restsMerged = true;
@@ -466,6 +527,7 @@ export function parseAbc(source: string): ParseResult {
       })),
       meter,
       clef: "treble",
+      keySignature: key.signature,
       warnings,
     },
   };

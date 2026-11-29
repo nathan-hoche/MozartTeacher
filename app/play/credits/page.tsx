@@ -5,6 +5,8 @@ import { pick } from "@/lib/i18n/config";
 import { fr } from "@/lib/i18n/messages/fr";
 import { en } from "@/lib/i18n/messages/en";
 import { getLocale } from "@/lib/i18n/server";
+import { getNoteFormat } from "@/lib/notes-server";
+import { renderNoteText } from "@/lib/notes";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -17,6 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CreditsPage() {
   const locale = await getLocale();
+  const noteFormat = await getNoteFormat(locale);
   const messages = locale === "en" ? en : fr;
 
   return (
@@ -45,10 +48,10 @@ export default async function CreditsPage() {
                 href={`/play/${piece.slug}`}
                 className="text-sm text-ivory transition-colors hover:text-brass"
               >
-                {pick(piece.title, locale)}
+                {renderNoteText(pick(piece.title, locale), noteFormat)}
               </Link>
               <span className="text-[11px] text-muted">
-                {pick(piece.composer, locale)}
+                {renderNoteText(pick(piece.composer, locale), noteFormat)}
               </span>
             </div>
             <p className="mt-1 text-[11px] leading-relaxed text-muted">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Staff } from "@/components/Staff";
 import {
@@ -43,25 +43,10 @@ export function ImportPiece({
   const [manualLeft, setManualLeft] = useState("");
   const [manualError, setManualError] = useState<string | null>(null);
 
-
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open, onClose]);
-
-  if (!open) return null;
-
-  const reset = () => {
+  const reset = useCallback(() => {
     setTab("file");
+    setDragging(false);
+    setLoading(false);
     setError(null);
     setScore(null);
     setTitle("");
@@ -74,7 +59,26 @@ export function ImportPiece({
     setManualNotes("");
     setManualLeft("");
     setManualError(null);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        reset();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose, reset]);
+
+  if (!open) return null;
 
   const close = () => {
     reset();
@@ -145,14 +149,17 @@ export function ImportPiece({
       },
       category: "traditional",
       level: score.level,
-      bpm: Number.isFinite(bpm) ? Math.min(200, Math.max(40, bpm)) : 100,
+      bpm: bpm > 0 ? Math.min(200, Math.max(40, bpm)) : 100,
       notes: score.notes,
       left: score.left,
       meter: score.meter,
       hint: { fr: t("importPiece.hint"), en: t("importPiece.hint") },
       collection: "custom",
     };
-    addCustomPiece(piece);
+    if (!addCustomPiece(piece)) {
+      setError(t("importPiece.errorSave"));
+      return;
+    }
     onSaved(piece);
     close();
   };
@@ -198,15 +205,16 @@ export function ImportPiece({
       },
       category: "traditional",
       level: 1,
-      bpm: Number.isFinite(manualBpm)
-        ? Math.min(200, Math.max(40, manualBpm))
-        : 100,
+      bpm: manualBpm > 0 ? Math.min(200, Math.max(40, manualBpm)) : 100,
       notes: right.notes,
       left: left && "notes" in left ? left.notes : undefined,
       hint: { fr: t("importPiece.hint"), en: t("importPiece.hint") },
       collection: "custom",
     };
-    addCustomPiece(piece);
+    if (!addCustomPiece(piece)) {
+      setManualError(t("importPiece.errorSave"));
+      return;
+    }
     onSaved(piece);
     close();
   };

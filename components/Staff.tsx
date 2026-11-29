@@ -22,7 +22,7 @@ import {
   Tuplet,
   Voice,
 } from "vexflow/bravura";
-import { midiToVexKey, type Clef } from "@/lib/music";
+import { keyUsesFlats, midiToVexKey, type Clef } from "@/lib/music";
 
 type Rest = { after: number; beats: number };
 type Dynamic = { index: number; mark: string };
@@ -100,7 +100,7 @@ const ARTICULATION_CODE: Record<ArticulationMark, string> = {
 };
 
 function usesFlats(keySignature?: string): boolean {
-  return Boolean(keySignature && keySignature.includes("b"));
+  return keyUsesFlats(keySignature);
 }
 
 export function Staff({
@@ -313,9 +313,9 @@ export function Staff({
       voice.setMode(Voice.Mode.SOFT);
       voice.addTickables(tickables);
 
-      if (keySignature) {
-        Accidental.applyAccidentals([voice], keySignature);
-      }
+      // Always resolve accidentals, even without a written key signature:
+      // VexFlow otherwise draws F♯/B♭ as a bare note head.
+      Accidental.applyAccidentals([voice], keySignature ?? "C");
 
       const available = width - (noteList.length === 1 ? 190 : 130);
       const justified = maxNoteWidth

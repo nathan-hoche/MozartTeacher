@@ -60,7 +60,11 @@ function unlockedLevel(progress: Progress): number {
 }
 
 function dayIndex(): number {
-  return Math.floor(Date.now() / 86_400_000);
+  const now = new Date();
+  // Local calendar day, so the plan flips at the same midnight as the streak.
+  return Math.floor(
+    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000,
+  );
 }
 
 /**
@@ -116,6 +120,7 @@ export function getDailyPlan(progress: Progress): PlanItem[] {
   });
 
   const reviewLesson = LESSONS.filter((lesson) => {
+    if (lesson.slug === nextLesson.slug) return false;
     const entry = progress.lessons[lesson.slug];
     return entry && entry.bestAccuracy > 0 && entry.bestAccuracy < 0.8;
   })[0];

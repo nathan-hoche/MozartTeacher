@@ -68,6 +68,7 @@ class Engine {
 
   private clock: Tone.Clock | null = null;
   private beatIndex = 0;
+  private metronomeTimers = new Set<number>();
   private sequencePart: Tone.Part<{ time: number; midi: number; duration: number }> | null = null;
 
   private stream: MediaStream | null = null;
@@ -76,6 +77,8 @@ class Engine {
   private detector: PitchDetector<Float32Array> | null = null;
   private raf = 0;
   private lastAnalysis = 0;
+  /** Ignore microphone input while the app's own reference/demo audio rings. */
+  private selfAudioUntil = 0;
 
   // frame histogram -> discrete note onsets
   private candidateMidi = -1;
@@ -179,6 +182,13 @@ class Engine {
 
   private trigger(midi: number, duration: number, velocity: number, when: number) {
     const note = Tone.Frequency(midi, "midi").toNote();
+    // The app's own piano is audible through the microphone on laptop speakers.
+    // Suppress mic note/onset tracking while a reference tone or demo note rings,
+    // otherwise the trainer grades the app instead of the player.
+    this.selfAudioUntil = Math.max(
+      this.selfAudioUntil,
+      performance.now() + Math.max(0, duration) * 1000 + 1000,
+    );
     if (this.sampler && this.state.piano === "ready") {
       this.sampler.triggerAttackRelease(note, duration, when, velocity);
     } else {
@@ -298,7 +308,11 @@ class Engine {
       // UI callbacks go through a timer aligned to the audio clock: Tone's draw
       // loop can drop events when the tab is throttled (and read a stale index).
       const delay = Math.max(0, (time - Tone.now()) * 1000);
-      window.setTimeout(() => onBeat(beat, count), delay);
+      const timer = window.setTimeout(() => {
+        this.metronomeTimers.delete(timer);
+        onBeat(beat, count);
+      }, delay);
+      this.metronomeTimers.add(timer);
       this.beatIndex++;
     }, bpm / 60);
     clock.start();
@@ -310,10 +324,13 @@ class Engine {
   }
 
   stopMetronome() {
-    if (!this.clock) return;
-    this.clock.stop();
-    this.clock.dispose();
-    this.clock = null;
+    if (this.clock) {
+      this.clock.stop();
+      this.clock.dispose();
+      this.clock = null;
+    }
+    this.metronomeTimers.forEach((timer) => window.clearTimeout(timer));
+    this.metronomeTimers.clear();
   }
 
   // ---------------------------------------------------------------- input
@@ -362,6 +379,13 @@ class Engine {
       this.setState({ mic: "on", sampleRate: raw.sampleRate });
       this.loop();
     } catch (error) {
+      // A failure after getUserMedia (e.g. graph creation) must not leave the
+      // microphone live while the UI says error.
+      this.stream?.getTracks().forEach((track) => track.stop());
+      this.stream = null;
+      this.analyser = null;
+      this.detector = null;
+      this.buffer = null;
       const name = (error as DOMException)?.name ?? "";
       const denied = name === "NotAllowedError" || name === "SecurityError";
       const errorCode: MicErrorCode = denied
@@ -383,6 +407,11 @@ class Engine {
     if (!this.stream) throw new Error("Start the microphone first.");
     if (typeof MediaRecorder === "undefined") {
       throw new Error("This browser cannot record audio.");
+    }
+    // Never capture the app's own reference tone or demo tail.
+    const wait = this.selfAudioUntil - performance.now();
+    if (wait > 0) {
+      await new Promise<void>((resolve) => window.setTimeout(resolve, wait));
     }
     const raw = Tone.getContext().rawContext as AudioContext;
     const recorder = new MediaRecorder(this.stream);
@@ -416,6 +445,14 @@ class Engine {
     this.buffer = null;
     this.candidateMidi = -1;
     this.lastEmittedMidi = -1;
+    this.lastFrameAt = 0;
+    this.held.clear();
+    this.lastOnsetAt = 0;
+    this.lastEnergyOnsetAt = 0;
+    this.rmsBaseline = 0;
+    // Clear meters immediately; otherwise the UI keeps showing the last note.
+    this.frameSubs.forEach((cb) => cb(null));
+    this.levelSubs.forEach((cb) => cb(0));
     this.setState({ mic: "idle", errorCode: null });
   }
 
@@ -429,6 +466,7 @@ class Engine {
     const now = performance.now();
     if (now - this.lastAnalysis < 22) return; // ~45 analyses per second
     this.lastAnalysis = now;
+    const appAudio = now < this.selfAudioUntil;
 
     analyser.getFloatTimeDomainData(buffer);
 
@@ -438,11 +476,17 @@ class Engine {
     this.levelSubs.forEach((cb) => cb(rms));
 
     if (
+      !appAudio &&
       rms > 0.012 &&
       rms > this.rmsBaseline * 1.8 &&
       now - this.lastEnergyOnsetAt > 140
     ) {
       this.lastEnergyOnsetAt = now;
+      // A fresh attack re-arms pitch tracking, so repeated notes are not
+      // ignored just because the previous pitch is still ringing.
+      this.lastEmittedMidi = -1;
+      this.candidateMidi = -1;
+      this.stableFrames = 0;
       this.onsetSubs.forEach((cb) => cb(now));
     }
     this.rmsBaseline = this.rmsBaseline * 0.85 + rms * 0.15;
@@ -461,9 +505,9 @@ class Engine {
     }
 
     this.frameSubs.forEach((cb) => cb(frame));
-    if (frame) {
+    if (frame && !appAudio) {
       this.track(frame);
-    } else if (now - this.lastFrameAt > 260) {
+    } else if (!frame && now - this.lastFrameAt > 260) {
       this.lastEmittedMidi = -1;
       this.candidateMidi = -1;
       this.stableFrames = 0;
@@ -489,20 +533,21 @@ class Engine {
 
     const settled = this.stableFrames >= 3;
     const changed = this.candidateMidi !== this.lastEmittedMidi;
-    const retrigger = frame.at - this.lastOnsetAt > 420;
+    const retrigger = frame.at - this.lastOnsetAt > 80;
 
     if (settled && changed && retrigger) {
-      this.lastEmittedMidi = this.candidateMidi;
+      const midi = this.candidateMidi;
+      this.lastEmittedMidi = midi;
       this.lastOnsetAt = frame.at;
       const event: NoteEvent = {
         ...frame,
-        midi: this.candidateMidi,
-        name: midiToName(this.candidateMidi),
+        midi,
+        name: midiToName(midi),
         source: "mic",
       };
       this.noteSubs.forEach((cb) => cb(event));
-      this.held.add(this.candidateMidi);
-      setTimeout(() => this.held.delete(this.candidateMidi), 500);
+      this.held.add(midi);
+      window.setTimeout(() => this.held.delete(midi), 500);
     }
   }
 

@@ -9,6 +9,8 @@ export type DrillConfig = {
   pool: number[];
   matchOctave: boolean;
   length: number;
+  /** Written key signature for staff drills, e.g. "G", "Bb", "Am". */
+  keySignature?: string;
   prompt?: Localized;
 };
 
@@ -186,8 +188,8 @@ export const PIECES: Piece[] = [
       { midi: 60, beats: 4 },
     ],
     hint: {
-      fr: "Trois notes seulement. Si vous trouvez do, vous pouvez le jouer ce soir.",
-      en: "Only three notes. If you can find C, you can play this tonight.",
+      fr: "Trois notes seulement. Si vous trouvez {{C}}, vous pouvez le jouer ce soir.",
+      en: "Only three notes. If you can find {{C}}, you can play this tonight.",
     },
   },
   {
@@ -217,8 +219,7 @@ export const PIECES: Piece[] = [
       { midi: 62, beats: 1 },
       { midi: 64, beats: 1 },
       { midi: 64, beats: 1 },
-      { midi: 64, beats: 1 },
-      { midi: 64, beats: 1 },
+      { midi: 64, beats: 2 },
       { midi: 62, beats: 1 },
       { midi: 62, beats: 1 },
       { midi: 64, beats: 1 },
@@ -226,8 +227,8 @@ export const PIECES: Piece[] = [
       { midi: 60, beats: 4 },
     ],
     hint: {
-      fr: "Une mélodie qui descend et remonte, sans jamais quitter les trois mêmes touches.",
-      en: "A tune that walks down and back up without leaving the same three keys.",
+      fr: "Une mélodie qui descend et remonte, sans jamais quitter la même position à cinq doigts.",
+      en: "A tune that walks down and back up without leaving the same five-finger position.",
     },
   },
   {
@@ -282,16 +283,16 @@ export const PIECES: Piece[] = [
       { midi: 60, beats: 2 },
     ],
     left: [
-      { midi: 48, beats: 7 },
-      { midi: 53, beats: 7 },
-      { midi: 48, beats: 7 },
-      { midi: 43, beats: 7 },
-      { midi: 48, beats: 7 },
-      { midi: 48, beats: 7 },
+      { midi: 48, beats: 8 },
+      { midi: 53, beats: 8 },
+      { midi: 48, beats: 8 },
+      { midi: 43, beats: 8 },
+      { midi: 48, beats: 8 },
+      { midi: 48, beats: 8 },
     ],
     hint: {
-      fr: "La comptine la plus utile du piano : cinq notes, deux phrases, et elle se répète.",
-      en: "The most useful nursery rhyme on the piano: five notes, two phrases, and it repeats.",
+      fr: "La comptine la plus utile du piano : six notes, deux phrases, et elle se répète.",
+      en: "The most useful nursery rhyme on the piano: six notes, two phrases, and it repeats.",
     },
   },
   {
@@ -336,8 +337,8 @@ export const PIECES: Piece[] = [
       { midi: 60, beats: 2 },
     ],
     hint: {
-      fr: "Le « ding dang dong » descend sous le do central : un petit saut de la main, puis on revient.",
-      en: "The “ding dang dong” dips below middle C: one small hand jump, then back up.",
+      fr: "Le « ding dang dong » descend sous le {{C}} central : un petit saut de la main, puis on revient.",
+      en: "The “ding dang dong” dips below middle {{C}}: one small hand jump, then back up.",
     },
   },
   {
@@ -371,8 +372,8 @@ export const PIECES: Piece[] = [
       { midi: 43, beats: 4 },
     ],
     hint: {
-      fr: "La mélodie vit entre do4 et sol4 (C4–G4) — cinq touches blanches, aucune touche noire.",
-      en: "The tune lives between C4 and G4 — five white keys, no black keys.",
+      fr: "La mélodie vit entre {{C4}} et {{G4}} — cinq touches blanches, aucune touche noire.",
+      en: "The tune lives between {{C4}} and {{G4}} — five white keys, no black keys.",
     },
   },
   {
@@ -406,7 +407,7 @@ export const PIECES: Piece[] = [
       { midi: 62, beats: 1 },
       { midi: 67, beats: 1 },
       { midi: 64, beats: 1 },
-      { midi: 60, beats: 3 },
+      { midi: 60, beats: 1 },
     ],
     hint: {
       fr: "Deux phrases qui alternent, avec une descente finale. Idéal pour la main droite seule.",
@@ -511,7 +512,7 @@ export const PIECES: Piece[] = [
       { midi: 65, beats: 1 },
       { midi: 64, beats: 1 },
       { midi: 62, beats: 1 },
-      { midi: 60, beats: 2 },
+      { midi: 60, beats: 4 },
     ],
     hint: {
       fr: "Douce et régulière : la main monte puis redescend sans jamais sauter de touche.",
@@ -569,6 +570,7 @@ export const PIECES: Piece[] = [
       { midi: 60, beats: 1 },
       { midi: 62, beats: 1 },
       { midi: 64, beats: 1 },
+      { midi: 64, beats: 1 },
       { midi: 62, beats: 2 },
       { midi: 60, beats: 1 },
       { midi: 64, beats: 1 },
@@ -579,6 +581,7 @@ export const PIECES: Piece[] = [
       { midi: 60, beats: 1 },
       { midi: 60, beats: 1 },
       { midi: 62, beats: 1 },
+      { midi: 64, beats: 1 },
       { midi: 64, beats: 1 },
       { midi: 62, beats: 2 },
       { midi: 60, beats: 1 },
@@ -588,9 +591,9 @@ export const PIECES: Piece[] = [
       { midi: 60, beats: 2 },
     ],
     left: [
-      { midi: 48, beats: 7 },
+      { midi: 48, beats: 8 },
       { midi: 43, beats: 6 },
-      { midi: 48, beats: 7 },
+      { midi: 48, beats: 8 },
       { midi: 43, beats: 6 },
     ],
     hint: {
@@ -669,7 +672,7 @@ export const PIECES: Piece[] = [
     ],
     left: [
       { midi: 48, beats: 8 },
-      { midi: 43, beats: 8 },
+      { midi: 43, beats: 9 },
     ],
     hint: {
       fr: "Une gamme qui descend, et pourtant tout le monde la reconnaît. Idéal pour la régularité.",
@@ -692,7 +695,7 @@ export const PIECES: Piece[] = [
       { midi: 71, beats: 0.5 },
       { midi: 74, beats: 0.5 },
       { midi: 72, beats: 0.5 },
-      { midi: 69, beats: 1.5 },
+      { midi: 69, beats: 2 },
       { midi: 76, beats: 0.5 },
       { midi: 75, beats: 0.5 },
       { midi: 76, beats: 0.5 },
@@ -701,7 +704,7 @@ export const PIECES: Piece[] = [
       { midi: 71, beats: 0.5 },
       { midi: 74, beats: 0.5 },
       { midi: 72, beats: 0.5 },
-      { midi: 69, beats: 1.5 },
+      { midi: 69, beats: 2 },
     ],
     left: [
       { midi: 45, beats: 2 },
@@ -712,8 +715,8 @@ export const PIECES: Piece[] = [
       { midi: 57, beats: 2 },
     ],
     hint: {
-      fr: "Le motif le plus célèbre du piano, avec deux touches noires. Lentement et régulièrement d'abord.",
-      en: "The most famous motif on the piano, with two black keys. Slowly and evenly first.",
+      fr: "Le motif le plus célèbre du piano, avec une touche noire. Lentement et régulièrement d'abord.",
+      en: "The most famous motif on the piano, with one black key. Slowly and evenly first.",
     },
   },
   {
@@ -736,20 +739,20 @@ export const PIECES: Piece[] = [
       { midi: 67, beats: 4, midis: [60, 64, 67] },
     ],
     hint: {
-      fr: "Do–fa–sol–do en accords. Avec un micro, l'appli écoute la note supérieure ; avec MIDI, elle vérifie les trois notes de l'accord.",
-      en: "C–F–G–C as block chords. With a microphone the app listens to the top note; with MIDI it checks all three chord tones.",
+      fr: "{{C}}–{{F}}–{{G}}–{{C}} en accords. Avec un micro, l'appli écoute la note supérieure ; avec MIDI, elle vérifie les trois notes de l'accord.",
+      en: "{{C}}–{{F}}–{{G}}–{{C}} as block chords. With a microphone the app listens to the top note; with MIDI it checks all three chord tones.",
     },
   },
   {
     slug: "minuet-in-g-excerpt",
-    title: { fr: "Minuet en sol (extrait)", en: "Minuet in G (excerpt)" },
+    title: { fr: "Minuet en {{G}} (extrait)", en: "Minuet in {{G}} (excerpt)" },
     composer: { fr: "Petzold · extrait simplifié", en: "Petzold · simplified excerpt" },
     category: "classical",
     level: 4,
     bpm: 108,
     keySignature: "G",
     meter: [3, 4],
-    repeats: [[0, 23]],
+    repeats: [[0, 21], [22, 42]],
     notes: [
       { midi: 74, beats: 1 }, { midi: 67, beats: 1 }, { midi: 69, beats: 1 },
       { midi: 71, beats: 1 }, { midi: 72, beats: 1 }, { midi: 74, beats: 1 },
@@ -769,13 +772,13 @@ export const PIECES: Piece[] = [
       { midi: 67, beats: 3 },
     ],
     hint: {
-      fr: "Un menuet en 3/4 : une phrase de danse, deux reprises, et le fa dièse de l'armure de sol.",
-      en: "A minuet in 3/4: one dance phrase, two repeats, and the F sharp of G major.",
+      fr: "Un menuet en 3/4 : une phrase de danse, deux reprises, et le {{F♯}} de l'armure de {{G}}.",
+      en: "A minuet in 3/4: one dance phrase, two repeats, and the {{F♯}} of {{G}} major.",
     },
   },
   {
     slug: "canon-in-d-excerpt",
-    title: { fr: "Canon en ré (extrait)", en: "Canon in D (excerpt)" },
+    title: { fr: "Canon en {{D}} (extrait)", en: "Canon in {{D}} (excerpt)" },
     composer: { fr: "Pachelbel · extrait simplifié", en: "Pachelbel · simplified excerpt" },
     category: "classical",
     level: 5,
@@ -799,8 +802,8 @@ export const PIECES: Piece[] = [
       { midi: 74, beats: 4 },
     ],
     hint: {
-      fr: "La ligne supérieure du canon : des blanches qui descendent par degrés, avec un fa dièse et un do dièse.",
-      en: "The upper line of the canon: half notes walking down by step, with F sharp and C sharp.",
+      fr: "La ligne supérieure du canon : des blanches qui descendent par degrés, avec un {{F♯}} et un {{C♯}}.",
+      en: "The upper line of the canon: half notes walking down by step, with {{F♯}} and {{C♯}}.",
     },
   },
   {
@@ -827,8 +830,8 @@ export const PIECES: Piece[] = [
       { midi: 72, beats: 2 },
     ],
     hint: {
-      fr: "Un thème rapide en la mineur : croches, demi-tons et un caractère de marche. Lentement d'abord.",
-      en: "A fast A minor theme: eighth notes, semitones and a march character. Slow first.",
+      fr: "Un thème rapide en {{A}} mineur : croches, demi-tons et un caractère de marche. Lentement d'abord.",
+      en: "A fast {{A}} minor theme: eighth notes, semitones and a march character. Slow first.",
     },
   },
 ];
@@ -844,8 +847,8 @@ export const LESSONS: Lesson[] = [
     minutes: 6,
     title: { fr: "Trouver ses repères sur le clavier", en: "Find your way around the keys" },
     summary: {
-      fr: "Les touches noires sont une carte. Apprenez à trouver C sans regarder les étiquettes.",
-      en: "The black keys are a map. Learn to find C without looking at a label.",
+      fr: "Les touches noires sont une carte. Apprenez à trouver {{C}} sans regarder les étiquettes.",
+      en: "The black keys are a map. Learn to find {{C}} without looking at a label.",
     },
     blocks: [
       {
@@ -866,8 +869,8 @@ export const LESSONS: Lesson[] = [
         kind: "keyboard",
         highlight: [60],
         caption: {
-          fr: "La touche blanche juste à gauche d'un groupe de deux touches noires, c'est do (C).",
-          en: "The white key just left of a group of two black keys is C.",
+          fr: "La touche blanche juste à gauche d'un groupe de deux touches noires, c'est {{C}}.",
+          en: "The white key just left of a group of two black keys is {{C}}.",
         },
       },
       {
@@ -877,30 +880,30 @@ export const LESSONS: Lesson[] = [
           en: "The one rule that unlocks the keyboard",
         },
         text: {
-          fr: "C se trouve toujours sur la touche blanche immédiatement à gauche d'un groupe de deux touches noires. Trouvez un groupe de deux, avancez d'une touche blanche vers la gauche, et vous avez un C.",
-          en: "C is always the white key immediately to the left of a group of two black keys. Find any group of two, step one white key to the left, and you've found a C.",
+          fr: "{{C}} se trouve toujours sur la touche blanche immédiatement à gauche d'un groupe de deux touches noires. Trouvez un groupe de deux, avancez d'une touche blanche vers la gauche, et vous avez un {{C}}.",
+          en: "{{C}} is always the white key immediately to the left of a group of two black keys. Find any group of two, step one white key to the left, and you've found a {{C}}.",
         },
       },
       {
         kind: "p",
         text: {
-          fr: "Le motif se répète toutes les douze touches. Cette distance s'appelle une octave : la même note, mais plus haut ou plus bas. Le do le plus proche du milieu du clavier s'appelle le do central, ou C4.",
-          en: "The pattern repeats every twelve keys. That distance is called an octave: the same letter, but higher or lower. The C nearest the middle of the keyboard is called middle C, or C4.",
+          fr: "Le motif se répète toutes les douze touches. Cette distance s'appelle une octave : la même note, mais plus haut ou plus bas. Le {{C}} le plus proche du milieu du clavier s'appelle le {{C}} central, ou {{C4}}.",
+          en: "The pattern repeats every twelve keys. That distance is called an octave: the same note, but higher or lower. The {{C}} nearest the middle of the keyboard is called middle {{C}}, or {{C4}}.",
         },
       },
       {
         kind: "keyboard",
         highlight: [48, 60, 72],
         caption: {
-          fr: "Trois C différents, séparés d'une octave. Même nom, hauteur différente.",
-          en: "Three different C's, one octave apart. Same letter, different pitch.",
+          fr: "Trois {{C}} différents, séparés d'une octave. Même nom, hauteur différente.",
+          en: "Three different {{C}} notes, one octave apart. Same name, different pitch.",
         },
       },
       {
         kind: "p",
         text: {
-          fr: "Essayez sur votre piano : jouez les trois C ci-dessous. Écoutez comme ils sonnent comme la même note, en plus grave ou plus aigu.",
-          en: "Try it on your own piano: play the three C's below. Listen to how they sound like the same note in different sizes.",
+          fr: "Essayez sur votre piano : jouez les trois {{C}} ci-dessous. Écoutez comme ils sonnent comme la même note, en plus grave ou plus aigu.",
+          en: "Try it on your own piano: play the three {{C}} notes below. Listen to how they sound like the same note in different sizes.",
         },
       },
     ],
@@ -933,49 +936,49 @@ export const LESSONS: Lesson[] = [
       },
       {
         kind: "keyboard",
-        highlight: [60, 62, 64, 65, 67, 69, 71],
+        highlight: [60, 62, 64, 65, 67, 69, 71, 72],
         caption: {
-          fr: "C D E F G A B — les sept touches blanches, puis C à nouveau.",
-          en: "C D E F G A B — the seven white keys, then C again.",
+          fr: "{{C}} {{D}} {{E}} {{F}} {{G}} {{A}} {{B}} — les sept touches blanches, puis {{C}} à nouveau.",
+          en: "{{C}} {{D}} {{E}} {{F}} {{G}} {{A}} {{B}} — the seven white keys, then {{C}} again.",
         },
       },
       {
         kind: "p",
         text: {
-          fr: "Les touches noires se nomment avec des dièses et des bémols. Un dièse (♯) monte la note d'une touche ; un bémol (♭) la descend d'une touche. La touche noire entre C et D est donc à la fois C♯ et D♭ — la même touche, deux noms, selon le sens dans lequel on pense.",
-          en: "The black keys are named with sharps and flats. A sharp (♯) raises a note by one key; a flat (♭) lowers it by one key. So the black key between C and D is both C♯ and D♭ — the same key, two names, depending on which direction you're thinking.",
+          fr: "Les touches noires se nomment avec des dièses et des bémols. Un dièse (♯) monte la note d'une touche ; un bémol (♭) la descend d'une touche. La touche noire entre {{C}} et {{D}} est donc à la fois {{C♯}} et {{D♭}} — la même touche, deux noms, selon le sens dans lequel on pense.",
+          en: "The black keys are named with sharps and flats. A sharp (♯) raises a note by one key; a flat (♭) lowers it by one key. So the black key between {{C}} and {{D}} is both {{C♯}} and {{D♭}} — the same key, two names, depending on which direction you're thinking.",
         },
       },
       {
         kind: "tip",
         title: { fr: "Dites le motif à voix haute", en: "Say the pattern out loud" },
         text: {
-          fr: "C, D, E, F, G, A, B. Si vous êtes perdu sur le clavier, trouvez un C, puis montez les touches blanches en nommant les lettres. C'est toute la carte.",
-          en: "C, D, E, F, G, A, B. When you're lost on the keyboard, find a C, then walk up the white keys saying the letters. That's the whole map.",
+          fr: "{{C}}, {{D}}, {{E}}, {{F}}, {{G}}, {{A}}, {{B}}. Si vous êtes perdu sur le clavier, trouvez un {{C}}, puis montez les touches blanches en nommant les notes. C'est toute la carte.",
+          en: "{{C}}, {{D}}, {{E}}, {{F}}, {{G}}, {{A}}, {{B}}. When you're lost on the keyboard, find a {{C}}, then walk up the white keys saying the notes. That's the whole map.",
         },
       },
       {
         kind: "quiz",
         question: {
-          fr: "Quelle note vient immédiatement après G ?",
-          en: "Which note comes immediately after G?",
+          fr: "Quelle note vient immédiatement après {{G}} ?",
+          en: "Which note comes immediately after {{G}}?",
         },
         options: [
           { fr: "H", en: "H" },
-          { fr: "A", en: "A" },
-          { fr: "F", en: "F" },
+          { fr: "{{A}}", en: "{{A}}" },
+          { fr: "{{F}}", en: "{{F}}" },
         ],
         answer: 1,
         explain: {
-          fr: "L'alphabet musical reprend après G. La musique n'utilise que sept lettres, de A à G.",
-          en: "The alphabet restarts after G. Music only uses A through G.",
+          fr: "L'alphabet musical reprend après {{G}}. La musique n'utilise que sept notes, de {{A}} à {{G}}.",
+          en: "The alphabet restarts after {{G}}. Music only uses {{A}} through {{G}}.",
         },
       },
       {
         kind: "p",
         text: {
-          fr: "Les chiffres indiquent de quelle version d'une lettre il s'agit. C4 est le do central, C5 le C du dessus, C3 celui du dessous. Le chiffre change au C, pas au A.",
-          en: "Octave numbers tell you which version of a letter you mean. C4 is middle C, C5 is the next C up, C3 the next one down. The number changes at C, not at A.",
+          fr: "Les chiffres indiquent de quelle version d'une note il s'agit. {{C4}} est le {{C}} central, {{C5}} le {{C}} du dessus, {{C3}} celui du dessous. Le chiffre change au {{C}}, pas au {{A}}.",
+          en: "Octave numbers tell you which version of a note you mean. {{C4}} is middle {{C}}, {{C5}} is the next {{C}} up, {{C3}} the next one down. The number changes at {{C}}, not at {{A}}.",
         },
       },
     ],
@@ -1009,8 +1012,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Posez les cinq doigts sur cinq touches blanches, do–ré–mi–fa–sol. Les doigts sont légèrement arrondis, les articulations visibles, le pouce sur le côté et non à plat. L'idée est une voûte : assez solide pour transmettre le poids du bras, assez souple pour ne pas se crisper.",
-          en: "Rest five fingers on five white keys, C–D–E–F–G. Fingers are gently curved, knuckles visible, the thumb on its side rather than flat. Think of a small arch: firm enough to carry arm weight, loose enough not to grip.",
+          fr: "Posez les cinq doigts sur cinq touches blanches, {{C}}–{{D}}–{{E}}–{{F}}–{{G}}. Les doigts sont légèrement arrondis, les articulations visibles, le pouce sur le côté et non à plat. L'idée est une voûte : assez solide pour transmettre le poids du bras, assez souple pour ne pas se crisper.",
+          en: "Rest five fingers on five white keys, {{C}}–{{D}}–{{E}}–{{F}}–{{G}}. Fingers are gently curved, knuckles visible, the thumb on its side rather than flat. Think of a small arch: firm enough to carry arm weight, loose enough not to grip.",
         },
       },
       {
@@ -1088,8 +1091,8 @@ export const LESSONS: Lesson[] = [
         clef: "treble",
         names: ["C", "D", "E", "F", "G"],
         caption: {
-          fr: "Le do central, puis D E F G. Chaque note est un cran plus haut que la précédente.",
-          en: "Middle C, then D E F G. Each note is one step higher than the last.",
+          fr: "Le {{C}} central, puis {{D}} {{E}} {{F}} {{G}}. Chaque note est un cran plus haut que la précédente.",
+          en: "Middle {{C}}, then {{D}} {{E}} {{F}} {{G}}. Each note is one step higher than the last.",
         },
       },
       {
@@ -1108,10 +1111,10 @@ export const LESSONS: Lesson[] = [
       },
       {
         kind: "tip",
-        title: { fr: "Le do central pend sous la portée", en: "Middle C hangs below the staff" },
+        title: { fr: "Le {{C}} central pend sous la portée", en: "Middle {{C}} hangs below the staff" },
         text: {
-          fr: "Le do central ne tient pas sur les cinq lignes : il s'écrit sur une petite ligne supplémentaire juste en dessous, appelée ligne supplémentaire. Si vous voyez une note traversée par une ligne sous la portée, c'est do4 (C4).",
-          en: "Middle C doesn't fit on the five lines, so it sits on a short extra line just underneath, called a ledger line. If you see a note with a line through it below the staff, that's C4.",
+          fr: "Le {{C}} central ne tient pas sur les cinq lignes : il s'écrit sur une petite ligne supplémentaire juste en dessous, appelée ligne supplémentaire. Si vous voyez une note traversée par une ligne sous la portée, c'est {{C4}}.",
+          en: "Middle {{C}} doesn't fit on the five lines, so it sits on a short extra line just underneath, called a ledger line. If you see a note with a line through it below the staff, that's {{C4}}.",
         },
       },
       {
@@ -1120,8 +1123,8 @@ export const LESSONS: Lesson[] = [
         clef: "treble",
         names: ["C4"],
         caption: {
-          fr: "Le do central, sur sa ligne supplémentaire.",
-          en: "Middle C on its own ledger line.",
+          fr: "Le {{C}} central, sur sa ligne supplémentaire.",
+          en: "Middle {{C}} on its own ledger line.",
         },
       },
     ],
@@ -1148,8 +1151,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "La portée en clé de sol a cinq lignes. De bas en haut, leurs notes sont E, G, B, D, F — en français : mi, sol, si, ré, fa. Beaucoup de méthodes anglophones retiennent la phrase « Every Good Boy Deserves Fudge ».",
-          en: "The treble staff has five lines. From bottom to top their notes are E, G, B, D, F. Most people learn the sentence Every Good Boy Deserves Fudge.",
+          fr: "La portée en clé de sol a cinq lignes. De bas en haut, leurs notes sont {{E}}, {{G}}, {{B}}, {{D}}, {{F}}. Beaucoup de méthodes anglophones retiennent la phrase « Every Good Boy Deserves Fudge ».",
+          en: "The treble staff has five lines. From bottom to top their notes are {{E}}, {{G}}, {{B}}, {{D}}, {{F}}. Most people learn the sentence Every Good Boy Deserves Fudge.",
         },
       },
       {
@@ -1165,8 +1168,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Les quatre interlignes forment F, A, C, E — de bas en haut, soit fa, la, do, mi en français.",
-          en: "The four spaces spell a word: F, A, C, E — from the bottom space up.",
+          fr: "Les quatre interlignes forment {{F}}, {{A}}, {{C}}, {{E}} — de bas en haut.",
+          en: "The four spaces spell a word: {{F}}, {{A}}, {{C}}, {{E}} — from the bottom space up.",
         },
       },
       {
@@ -1183,15 +1186,15 @@ export const LESSONS: Lesson[] = [
         kind: "tip",
         title: { fr: "Ne mémorisez pas, comptez", en: "Don't memorise, count" },
         text: {
-          fr: "Les moyens mnémotechniques sont un raccourci, pas la compétence. La vraie compétence, c'est de compter les crans depuis une note que vous connaissez. Partez du do central, puis montez : ligne, interligne, ligne, interligne. Dans quelques jours, vous ne comptez plus, vous voyez.",
-          en: "Mnemonics are a shortcut, not the skill. The real skill is counting steps from a note you know. Start at middle C, then count up: line, space, line, space. In a few days you'll stop counting and start seeing.",
+          fr: "Les moyens mnémotechniques sont un raccourci, pas la compétence. La vraie compétence, c'est de compter les crans depuis une note que vous connaissez. Partez du {{C}} central, puis montez : ligne, interligne, ligne, interligne. Dans quelques jours, vous ne comptez plus, vous voyez.",
+          en: "Mnemonics are a shortcut, not the skill. The real skill is counting steps from a note you know. Start at middle {{C}}, then count up: line, space, line, space. In a few days you'll stop counting and start seeing.",
         },
       },
       {
         kind: "p",
         text: {
-          fr: "Lisez maintenant une octave entière : de do4 à do5 (C4–C5), toutes les touches blanches. C'est la plage utilisée par la plupart des morceaux de débutant.",
-          en: "Now read a full octave: C4 up to C5, all white keys. This is the range most beginner piano music uses.",
+          fr: "Lisez maintenant une octave entière : de {{C4}} à {{C5}}, toutes les touches blanches. C'est la plage utilisée par la plupart des morceaux de débutant.",
+          en: "Now read a full octave: {{C4}} up to {{C5}}, all white keys. This is the range most beginner piano music uses.",
         },
       },
       {
@@ -1349,8 +1352,8 @@ export const LESSONS: Lesson[] = [
         ties: [[0, 1]],
         timeSignature: "4/4",
         caption: {
-          fr: "Deux blanches liées : on tient le do pendant quatre temps.",
-          en: "Two tied half notes: the C is held for four beats.",
+          fr: "Deux blanches liées : on tient le {{C}} pendant quatre temps.",
+          en: "Two tied half notes: the {{C}} is held for four beats.",
         },
       },
       {
@@ -1429,23 +1432,23 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Quand vous lisez un morceau, ne repartez pas de do à chaque note. Regardez la forme du contour : « je monte d'un pas, je saute, je répète ». Votre œil apprend le dessin, et vos doigts suivent la distance.",
-          en: "When you read a piece, don't restart from C for every note. Look at the shape of the line: “up a step, skip, repeat”. Your eye learns the contour and your fingers follow the distance.",
+          fr: "Quand vous lisez un morceau, ne repartez pas de {{C}} à chaque note. Regardez la forme du contour : « je monte d'un pas, je saute, je répète ». Votre œil apprend le dessin, et vos doigts suivent la distance.",
+          en: "When you read a piece, don't restart from {{C}} for every note. Look at the shape of the line: “up a step, skip, repeat”. Your eye learns the contour and your fingers follow the distance.",
         },
       },
       {
         kind: "tip",
         title: { fr: "Nommez la distance, pas seulement la note", en: "Name the distance, not just the note" },
         text: {
-          fr: "Dire « de do à mi, c'est une tierce » est plus utile que de compter « do, ré, mi ». Les intervalles reviennent partout : c'est le vocabulaire de la lecture.",
-          en: "Saying “C to E is a third” is more useful than counting “C, D, E”. Intervals recur everywhere — they are the vocabulary of reading.",
+          fr: "Dire « de {{C}} à {{E}}, c'est une tierce » est plus utile que de compter « {{C}}, {{D}}, {{E}} ». Les intervalles reviennent partout : c'est le vocabulaire de la lecture.",
+          en: "Saying “{{C}} to {{E}} is a third” is more useful than counting “{{C}}, {{D}}, {{E}}”. Intervals recur everywhere — they are the vocabulary of reading.",
         },
       },
       {
         kind: "quiz",
         question: {
-          fr: "De do (C) à mi (E), quel est l'intervalle ?",
-          en: "From C to E, what is the interval?",
+          fr: "De {{C}} à {{E}}, quel est l'intervalle ?",
+          en: "From {{C}} to {{E}}, what is the interval?",
         },
         options: [
           { fr: "Un pas (seconde)", en: "A step (second)" },
@@ -1454,8 +1457,8 @@ export const LESSONS: Lesson[] = [
         ],
         answer: 1,
         explain: {
-          fr: "C, D, E : on passe une note, donc c'est une tierce. Sur la portée, les deux notes sont séparées d'un cran.",
-          en: "C, D, E: one note is passed, so it is a third. On the staff the two notes sit one step apart.",
+          fr: "{{C}}, {{D}}, {{E}} : on passe une note, donc c'est une tierce. Sur la portée, les deux notes sont séparées d'un cran.",
+          en: "{{C}}, {{D}}, {{E}}: one note is passed, so it is a third. On the staff the two notes sit one step apart.",
         },
       },
     ],
@@ -1578,8 +1581,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Les lignes de la portée en clé de fa, de bas en haut : G, B, D, F, A (sol, si, ré, fa, la). Les interlignes : A, C, E, G (la, do, mi, sol).",
-          en: "Bass staff lines, bottom to top: G, B, D, F, A — Good Boys Do Fine Always. The spaces spell A, C, E, G — All Cows Eat Grass.",
+          fr: "Les lignes de la portée en clé de fa, de bas en haut : {{G}}, {{B}}, {{D}}, {{F}}, {{A}}. Les interlignes : {{A}}, {{C}}, {{E}}, {{G}}.",
+          en: "Bass staff lines, bottom to top: {{G}}, {{B}}, {{D}}, {{F}}, {{A}} — Good Boys Do Fine Always. The spaces spell {{A}}, {{C}}, {{E}}, {{G}} — All Cows Eat Grass.",
         },
       },
       {
@@ -1604,10 +1607,10 @@ export const LESSONS: Lesson[] = [
       },
       {
         kind: "tip",
-        title: { fr: "Le do central est le pont", en: "Middle C is the bridge" },
+        title: { fr: "Le {{C}} central est le pont", en: "Middle {{C}} is the bridge" },
         text: {
-          fr: "Le do central se place juste sous la portée en clé de sol et juste au-dessus de la portée en clé de fa. C'est la même touche du piano — écrite à deux endroits. Quand vous le voyez sur une ligne supplémentaire au-dessus de la portée en clé de fa, c'est do4 (C4).",
-          en: "Middle C sits just below the treble staff and just above the bass staff. It's the same physical key on the piano — only written in two places. When you see it with one ledger line above the bass staff, it's C4.",
+          fr: "Le {{C}} central se place juste sous la portée en clé de sol et juste au-dessus de la portée en clé de fa. C'est la même touche du piano — écrite à deux endroits. Quand vous le voyez sur une ligne supplémentaire au-dessus de la portée en clé de fa, c'est {{C4}}.",
+          en: "Middle {{C}} sits just below the treble staff and just above the bass staff. It's the same physical key on the piano — only written in two places. When you see it with one ledger line above the bass staff, it's {{C4}}.",
         },
       },
       {
@@ -1616,8 +1619,8 @@ export const LESSONS: Lesson[] = [
         clef: "bass",
         names: ["C", "D", "E", "F", "G", "A", "B", "C"],
         caption: {
-          fr: "Une octave en clé de fa, de C3 au do central.",
-          en: "One octave in bass clef, C3 to middle C.",
+          fr: "Une octave en clé de fa, de {{C3}} au {{C}} central.",
+          en: "One octave in bass clef, {{C3}} to middle {{C}}.",
         },
       },
     ],
@@ -1729,8 +1732,8 @@ export const LESSONS: Lesson[] = [
         clef: "treble",
         names: ["A"],
         caption: {
-          fr: "La5 : une ligne supplémentaire au-dessus de la portée en clé de sol.",
-          en: "A5: one ledger line above the treble staff.",
+          fr: "{{A5}} : une ligne supplémentaire au-dessus de la portée en clé de sol.",
+          en: "{{A5}}: one ledger line above the treble staff.",
         },
       },
       {
@@ -1739,30 +1742,30 @@ export const LESSONS: Lesson[] = [
         clef: "bass",
         names: ["C"],
         caption: {
-          fr: "Do4 : une ligne supplémentaire au-dessus de la portée en clé de fa.",
-          en: "C4: one ledger line above the bass staff.",
+          fr: "{{C4}} : une ligne supplémentaire au-dessus de la portée en clé de fa.",
+          en: "{{C4}}: one ledger line above the bass staff.",
         },
       },
       {
         kind: "p",
         text: {
-          fr: "La grande portée réunit les deux portées, clé de sol en haut et clé de fa en bas. Le do central est la charnière : une ligne supplémentaire sous la portée du haut, une ligne supplémentaire au-dessus de la portée du bas. C'est la même touche, écrite deux fois.",
-          en: "The grand staff joins both staves, treble on top and bass below. Middle C is the hinge: one ledger line below the upper staff and one above the lower staff. It is the same key, written twice.",
+          fr: "La grande portée réunit les deux portées, clé de sol en haut et clé de fa en bas. Le {{C}} central est la charnière : une ligne supplémentaire sous la portée du haut, une ligne supplémentaire au-dessus de la portée du bas. C'est la même touche, écrite deux fois.",
+          en: "The grand staff joins both staves, treble on top and bass below. Middle {{C}} is the hinge: one ledger line below the upper staff and one above the lower staff. It is the same key, written twice.",
         },
       },
       {
         kind: "tip",
         title: { fr: "Comptez depuis la ligne la plus proche", en: "Count from the nearest line" },
         text: {
-          fr: "N'apprenez pas chaque note supplémentaire par cœur. Partez de la ligne ou de l'interligne le plus proche que vous connaissez, puis comptez les crans. Une note sur la première ligne supplémentaire est à un cran de la portée, pas dans un autre monde.",
-          en: "Do not memorise every ledger note. Start from the nearest line or space you know, then count the steps. A note on the first ledger line is one step from the staff, not in another world.",
+          fr: "N'apprenez pas chaque note supplémentaire par cœur. Partez de la ligne ou de l'interligne le plus proche que vous connaissez, puis comptez les crans. Une note sur la première ligne supplémentaire est à deux crans de la portée, pas dans un autre monde.",
+          en: "Do not memorise every ledger note. Start from the nearest line or space you know, then count the steps. A note on the first ledger line is two steps from the staff, not in another world.",
         },
       },
       {
         kind: "quiz",
         question: {
-          fr: "En clé de fa, où se trouve le do central ?",
-          en: "In the bass clef, where is middle C?",
+          fr: "En clé de fa, où se trouve le {{C}} central ?",
+          en: "In the bass clef, where is middle {{C}}?",
         },
         options: [
           { fr: "Sur la première ligne de la portée", en: "On the first line of the staff" },
@@ -1774,8 +1777,8 @@ export const LESSONS: Lesson[] = [
         ],
         answer: 1,
         explain: {
-          fr: "Le do central est juste au-dessus de la portée en clé de fa, sur sa propre ligne supplémentaire. C'est la même note que sous la portée en clé de sol.",
-          en: "Middle C sits just above the bass staff, on its own ledger line. It is the same note as the one below the treble staff.",
+          fr: "Le {{C}} central est juste au-dessus de la portée en clé de fa, sur sa propre ligne supplémentaire. C'est la même note que sous la portée en clé de sol.",
+          en: "Middle {{C}} sits just above the bass staff, on its own ledger line. It is the same note as the one below the treble staff.",
         },
       },
     ],
@@ -1812,24 +1815,24 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Commencez en position de do : pouce de la main droite sur do4 (C4), petit doigt de la main gauche sur do3 (C3). Cinq doigts couvrent cinq touches blanches dans chaque main.",
-          en: "Start in C position: right-hand thumb on C4, left-hand little finger on C3. Five fingers cover five white keys in each hand.",
+          fr: "Commencez en position de {{C}} : pouce de la main droite sur {{C4}}, petit doigt de la main gauche sur {{C3}}. Cinq doigts couvrent cinq touches blanches dans chaque main.",
+          en: "Start in {{C}} position: right-hand thumb on {{C4}}, left-hand little finger on {{C3}}. Five fingers cover five white keys in each hand.",
         },
       },
       {
         kind: "keyboard",
         highlight: [48, 50, 52, 53, 55],
         caption: {
-          fr: "Main gauche, position de do : 5-4-3-2-1 sur do3 ré3 mi3 fa3 sol3.",
-          en: "Left hand, C position: 5-4-3-2-1 on C3 D3 E3 F3 G3.",
+          fr: "Main gauche, position de {{C}} : 5-4-3-2-1 sur {{C3}} {{D3}} {{E3}} {{F3}} {{G3}}.",
+          en: "Left hand, {{C}} position: 5-4-3-2-1 on {{C3}} {{D3}} {{E3}} {{F3}} {{G3}}.",
         },
       },
       {
         kind: "keyboard",
         highlight: [60, 62, 64, 65, 67],
         caption: {
-          fr: "Main droite, position de do : 1-2-3-4-5 sur do4 ré4 mi4 fa4 sol4.",
-          en: "Right hand, C position: 1-2-3-4-5 on C4 D4 E4 F4 G4.",
+          fr: "Main droite, position de {{C}} : 1-2-3-4-5 sur {{C4}} {{D4}} {{E4}} {{F4}} {{G4}}.",
+          en: "Right hand, {{C}} position: 1-2-3-4-5 on {{C4}} {{D4}} {{E4}} {{F4}} {{G4}}.",
         },
       },
       {
@@ -1846,8 +1849,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Un bon premier objectif : jouez do–ré–mi–fa–sol à la main droite pendant que la main gauche tient un do. Puis échangez. Puis essayez les deux mains montant ensemble les cinq touches. Lent et régulier bat rapide et brouillon, à chaque fois.",
-          en: "A good first target: play C–D–E–F–G with the right hand while the left hand holds a single C. Then swap. Then try both hands walking up the five keys together. Slow and even beats fast and messy, every time.",
+          fr: "Un bon premier objectif : jouez {{C}}–{{D}}–{{E}}–{{F}}–{{G}} à la main droite pendant que la main gauche tient un {{C}}. Puis échangez. Puis essayez les deux mains montant ensemble les cinq touches. Lent et régulier bat rapide et brouillon, à chaque fois.",
+          en: "A good first target: play {{C}}–{{D}}–{{E}}–{{F}}–{{G}} with the right hand while the left hand holds a single {{C}}. Then swap. Then try both hands walking up the five keys together. Slow and even beats fast and messy, every time.",
         },
       },
       {
@@ -1914,13 +1917,13 @@ export const LESSONS: Lesson[] = [
           { index: 2, mark: "f" },
         ],
         articulations: [
-          { index: 1, mark: "staccato" },
+          { index: 2, mark: "staccato" },
           { index: 3, mark: "accent" },
         ],
         slurs: [[0, 1]],
         caption: {
-          fr: "Doux et lié, puis staccato, puis fort et accentué : la même hauteur, quatre touches différentes.",
-          en: "Soft and slurred, then staccato, then loud and accented: the same pitch, four different touches.",
+          fr: "Doux et lié, puis staccato, puis fort et accentué : quatre notes, quatre touches différentes.",
+          en: "Soft and slurred, then staccato, then loud and accented: four notes, four different touches.",
         },
       },
       {
@@ -1971,8 +1974,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Vous savez maintenant assez de choses pour jouer de la vraie musique. L'Ode à la joie n'utilise que cinq touches blanches — do, ré, mi, fa, sol (C, D, E, F, G) — et vous savez déjà où elles sont et à quoi elles ressemblent sur la portée.",
-          en: "You now know enough to play real music. Ode to Joy uses only five white keys — C, D, E, F, G — and you already know where they are and how they look on the staff.",
+          fr: "Vous savez maintenant assez de choses pour jouer de la vraie musique. L'Ode à la joie n'utilise que cinq touches blanches — {{C}}, {{D}}, {{E}}, {{F}}, {{G}} — et vous savez déjà où elles sont et à quoi elles ressemblent sur la portée.",
+          en: "You now know enough to play real music. Ode to Joy uses only five white keys — {{C}}, {{D}}, {{E}}, {{F}}, {{G}} — and you already know where they are and how they look on the staff.",
         },
       },
       {
@@ -2001,7 +2004,7 @@ export const LESSONS: Lesson[] = [
     level: 3,
     category: "technique",
     minutes: 8,
-    title: { fr: "La gamme de do majeur", en: "The C major scale" },
+    title: { fr: "La gamme de {{C}} majeur", en: "The {{C}} major scale" },
     summary: {
       fr: "Huit notes, un doigté qui se répète, et le passage du pouce qui ouvre tout le clavier.",
       en: "Eight notes, one repeating fingering, and the thumb pass that opens up the whole keyboard.",
@@ -2010,8 +2013,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Une gamme est une échelle de notes qui monte ou descend par pas. La gamme de do majeur n'utilise que des touches blanches : do, ré, mi, fa, sol, la, si, do. C'est la première gamme à apprendre parce qu'elle rend le clavier visible.",
-          en: "A scale is a ladder of notes moving up or down by step. C major uses only white keys: C, D, E, F, G, A, B, C. It is the first scale to learn because it makes the keyboard visible.",
+          fr: "Une gamme est une échelle de notes qui monte ou descend par pas. La gamme de {{C}} majeur n'utilise que des touches blanches : {{C}}, {{D}}, {{E}}, {{F}}, {{G}}, {{A}}, {{B}}, {{C}}. C'est la première gamme à apprendre parce qu'elle rend le clavier visible.",
+          en: "A scale is a ladder of notes moving up or down by step. {{C}} major uses only white keys: {{C}}, {{D}}, {{E}}, {{F}}, {{G}}, {{A}}, {{B}}, {{C}}. It is the first scale to learn because it makes the keyboard visible.",
         },
       },
       {
@@ -2020,23 +2023,23 @@ export const LESSONS: Lesson[] = [
         clef: "treble",
         names: ["C", "D", "E", "F", "G", "A", "B", "C"],
         caption: {
-          fr: "La gamme de do majeur sur une octave.",
-          en: "The C major scale over one octave.",
+          fr: "La gamme de {{C}} majeur sur une octave.",
+          en: "The {{C}} major scale over one octave.",
         },
       },
       {
         kind: "p",
         text: {
-          fr: "À la main droite, le doigté est 1 2 3 (pouce, index, majeur) sur do–ré–mi, puis le pouce passe sous la main pour jouer fa, et les doigts continuent 2 3 4 5 sur sol–la–si–do. Le passage du pouce est le geste essentiel : la main reste stable, seul le pouce voyage.",
-          en: "In the right hand the fingering is 1 2 3 (thumb, index, middle) on C–D–E, then the thumb passes under the hand for F, and fingers 2 3 4 5 continue on G–A–B–C. The thumb pass is the essential gesture: the hand stays still and only the thumb travels.",
+          fr: "À la main droite, le doigté est 1 2 3 (pouce, index, majeur) sur {{C}}–{{D}}–{{E}}, puis le pouce passe sous la main pour jouer {{F}}, et les doigts continuent 2 3 4 5 sur {{G}}–{{A}}–{{B}}–{{C}}. Le passage du pouce est le geste essentiel : la main reste stable, seul le pouce voyage.",
+          en: "In the right hand the fingering is 1 2 3 (thumb, index, middle) on {{C}}–{{D}}–{{E}}, then the thumb passes under the hand for {{F}}, and fingers 2 3 4 5 continue on {{G}}–{{A}}–{{B}}–{{C}}. The thumb pass is the essential gesture: the hand stays still and only the thumb travels.",
         },
       },
       {
         kind: "keyboard",
         highlight: [60, 62, 64, 65, 67, 69, 71, 72],
         caption: {
-          fr: "Une octave de do majeur : sept touches blanches, puis le do de l'octave suivante.",
-          en: "One octave of C major: seven white keys, then the C of the next octave.",
+          fr: "Une octave de {{C}} majeur : sept touches blanches, puis le {{C}} de l'octave suivante.",
+          en: "One octave of {{C}} major: seven white keys, then the {{C}} of the next octave.",
         },
       },
       {
@@ -2071,23 +2074,23 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Un accord est un groupe de notes jouées ensemble. Le plus courant est l'accord parfait majeur : une fondamentale, une tierce et une quinte. En do majeur, c'est do–mi–sol (C–E–G). Ces trois notes suffisent à donner une couleur d'accord complète.",
-          en: "A chord is a group of notes played together. The most common is the major triad: a root, a third and a fifth. In C major that is C–E–G. Those three notes are enough to give a complete chord colour.",
+          fr: "Un accord est un groupe de notes jouées ensemble. Le plus courant est l'accord parfait majeur : une fondamentale, une tierce et une quinte. En {{C}} majeur, c'est {{C}}–{{E}}–{{G}}. Ces trois notes suffisent à donner une couleur d'accord complète.",
+          en: "A chord is a group of notes played together. The most common is the major triad: a root, a third and a fifth. In {{C}} major that is {{C}}–{{E}}–{{G}}. Those three notes are enough to give a complete chord colour.",
         },
       },
       {
         kind: "keyboard",
         highlight: [60, 64, 67],
         caption: {
-          fr: "L'accord de do majeur : fondamentale do, tierce mi, quinte sol.",
-          en: "The C major triad: root C, third E, fifth G.",
+          fr: "L'accord de {{C}} majeur : fondamentale {{C}}, tierce {{E}}, quinte {{G}}.",
+          en: "The {{C}} major triad: root {{C}}, third {{E}}, fifth {{G}}.",
         },
       },
       {
         kind: "p",
         text: {
-          fr: "En do majeur, les trois accords principaux sont do (I), fa (IV) et sol (V). Enchaînés I–IV–V–I, ils forment une cadence : une phrase qui part de chez elle, voyage, et revient. Des milliers de chansons utilisent exactement cette boucle.",
-          en: "In C major the three primary chords are C (I), F (IV) and G (V). Chained as I–IV–V–I they form a cadence: a phrase that leaves home, travels, and returns. Thousands of songs use exactly this loop.",
+          fr: "En {{C}} majeur, les trois accords principaux sont {{C}} (I), {{F}} (IV) et {{G}} (V). Enchaînés I–IV–V–I, ils forment une cadence : une phrase qui part de chez elle, voyage, et revient. Des milliers de chansons utilisent exactement cette boucle.",
+          en: "In {{C}} major the three primary chords are {{C}} (I), {{F}} (IV) and {{G}} (V). Chained as I–IV–V–I they form a cadence: a phrase that leaves home, travels, and returns. Thousands of songs use exactly this loop.",
         },
       },
       {
@@ -2101,18 +2104,18 @@ export const LESSONS: Lesson[] = [
       {
         kind: "quiz",
         question: {
-          fr: "En do majeur, quel accord joue le rôle de V ?",
-          en: "In C major, which chord is the V chord?",
+          fr: "En {{C}} majeur, quel accord joue le rôle de V ?",
+          en: "In {{C}} major, which chord is the V chord?",
         },
         options: [
-          { fr: "Do (C)", en: "C" },
-          { fr: "Fa (F)", en: "F" },
-          { fr: "Sol (G)", en: "G" },
+          { fr: "{{C}}", en: "{{C}}" },
+          { fr: "{{F}}", en: "{{F}}" },
+          { fr: "{{G}}", en: "{{G}}" },
         ],
         answer: 2,
         explain: {
-          fr: "Le Ve degré de do majeur est sol. L'accord de sol majeur (sol–si–ré) crée la tension qui ramène naturellement à do.",
-          en: "The fifth degree of C major is G. The G major chord (G–B–D) creates the tension that naturally pulls back to C.",
+          fr: "Le Ve degré de {{C}} majeur est {{G}}. L'accord de {{G}} majeur ({{G}}–{{B}}–{{D}}) crée la tension qui ramène naturellement à {{C}}.",
+          en: "The fifth degree of {{C}} major is {{G}}. The {{G}} major chord ({{G}}–{{B}}–{{D}}) creates the tension that naturally pulls back to {{C}}.",
         },
       },
     ],
@@ -2131,8 +2134,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Une armure est un petit groupe de dièses ou de bémols placé au début de chaque portée. Elle vaut pour toute la pièce : si l'armure contient un fa dièse, chaque fa devient fa dièse, sans avoir à l'écrire à chaque fois.",
-          en: "A key signature is a small group of sharps or flats placed at the start of every staff. It applies to the whole piece: if the signature contains an F sharp, every F becomes F sharp without being written each time.",
+          fr: "Une armure est un petit groupe de dièses ou de bémols placé au début de chaque portée. Elle vaut pour toute la pièce : si l'armure contient un {{F♯}}, chaque {{F}} devient {{F♯}}, sans avoir à l'écrire à chaque fois.",
+          en: "A key signature is a small group of sharps or flats placed at the start of every staff. It applies to the whole piece: if the signature contains an {{F♯}}, every {{F}} becomes {{F♯}} without being written each time.",
         },
       },
       {
@@ -2143,41 +2146,41 @@ export const LESSONS: Lesson[] = [
         timeSignature: "4/4",
         names: ["G", "A", "B", "C", "D", "E", "F", "G"],
         caption: {
-          fr: "L'armure de sol majeur place le dièse sur la ligne du fa. Aucune altération n'est réécrite à chaque note.",
-          en: "The G major key signature puts the sharp on the F line. No accidental is rewritten on each note.",
+          fr: "L'armure de {{G}} majeur place le dièse sur la ligne du {{F}}. Aucune altération n'est réécrite à chaque note.",
+          en: "The {{G}} major key signature puts the sharp on the {{F}} line. No accidental is rewritten on each note.",
         },
       },
       {
         kind: "p",
         text: {
-          fr: "L'ordre des dièses est toujours le même : fa, do, sol, ré, la, mi, si. Celui des bémols est l'inverse : si, mi, la, ré, sol, do, fa. Connaître cet ordre permet de lire une armure en quelques secondes.",
-          en: "The order of sharps is always the same: F, C, G, D, A, E, B. The order of flats is the reverse: B, E, A, D, G, C, F. Knowing that order lets you read a key signature in seconds.",
+          fr: "L'ordre des dièses est toujours le même : {{F}}, {{C}}, {{G}}, {{D}}, {{A}}, {{E}}, {{B}}. Celui des bémols est l'inverse : {{B}}, {{E}}, {{A}}, {{D}}, {{G}}, {{C}}, {{F}}. Connaître cet ordre permet de lire une armure en quelques secondes.",
+          en: "The order of sharps is always the same: {{F}}, {{C}}, {{G}}, {{D}}, {{A}}, {{E}}, {{B}}. The order of flats is the reverse: {{B}}, {{E}}, {{A}}, {{D}}, {{G}}, {{C}}, {{F}}. Knowing that order lets you read a key signature in seconds.",
         },
       },
       {
         kind: "tip",
         title: { fr: "Le cycle des quintes", en: "The circle of fifths" },
         text: {
-          fr: "Chaque tonalité ajoute un dièse quand on monte d'une quinte : do → sol → ré → la → mi. Chaque bémol apparaît quand on descend d'une quinte : do → fa → si♭ → mi♭. C'est une carte, pas une liste à mémoriser.",
-          en: "Each key adds one sharp as you go up a fifth: C → G → D → A → E. Each flat appears as you go down a fifth: C → F → B♭ → E♭. It is a map, not a list to memorise.",
+          fr: "Chaque tonalité ajoute un dièse quand on monte d'une quinte : {{C}} → {{G}} → {{D}} → {{A}} → {{E}}. Chaque bémol apparaît quand on descend d'une quinte : {{C}} → {{F}} → {{B♭}} → {{E♭}}. C'est une carte, pas une liste à mémoriser.",
+          en: "Each key adds one sharp as you go up a fifth: {{C}} → {{G}} → {{D}} → {{A}} → {{E}}. Each flat appears as you go down a fifth: {{C}} → {{F}} → {{B♭}} → {{E♭}}. It is a map, not a list to memorise.",
         },
       },
       {
         kind: "quiz",
         question: {
-          fr: "Combien de dièses compte la tonalité de ré majeur ?",
-          en: "How many sharps does D major have?",
+          fr: "Combien de dièses compte la tonalité de {{D}} majeur ?",
+          en: "How many sharps does {{D}} major have?",
         },
         options: [
           { fr: "Aucun", en: "None" },
-          { fr: "Un (fa♯)", en: "One (F♯)" },
-          { fr: "Deux (fa♯, do♯)", en: "Two (F♯, C♯)" },
+          { fr: "Un ({{F♯}})", en: "One ({{F♯}})" },
+          { fr: "Deux ({{F♯}}, {{C♯}})", en: "Two ({{F♯}}, {{C♯}})" },
           { fr: "Trois", en: "Three" },
         ],
         answer: 2,
         explain: {
-          fr: "Ré majeur est une quinte au-dessus de sol majeur : elle garde le fa dièse et ajoute le do dièse.",
-          en: "D major is one fifth above G major: it keeps F sharp and adds C sharp.",
+          fr: "{{D}} majeur est une quinte au-dessus de {{G}} majeur : elle garde le {{F♯}} et ajoute le {{C♯}}.",
+          en: "{{D}} major is one fifth above {{G}} major: it keeps {{F♯}} and adds {{C♯}}.",
         },
       },
     ],
@@ -2185,6 +2188,7 @@ export const LESSONS: Lesson[] = [
       mode: "staff",
       clef: "treble",
       pool: [60, 62, 64, 65, 66, 67, 69, 71],
+      keySignature: "G",
       matchOctave: true,
       length: 10,
       prompt: { fr: "Lisez la note, altération comprise", en: "Read the note, accidental included" },
@@ -2195,7 +2199,7 @@ export const LESSONS: Lesson[] = [
     level: 4,
     category: "technique",
     minutes: 9,
-    title: { fr: "Les gammes de sol, fa et ré", en: "The G, F and D scales" },
+    title: { fr: "Les gammes de {{G}}, {{F}} et {{D}}", en: "The {{G}}, {{F}} and {{D}} scales" },
     summary: {
       fr: "Une gamme n'est pas un motif de touches blanches : c'est une formule de tons et de demi-tons qui se transpose.",
       en: "A scale is not a pattern of white keys: it is a formula of tones and semitones that transposes.",
@@ -2204,8 +2208,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "La gamme majeure suit toujours la même formule : ton, ton, demi-ton, ton, ton, ton, demi-ton. En do majeur, cette formule tombe sur les touches blanches. Dans les autres tonalités, elle oblige à ajouter des dièses ou des bémols.",
-          en: "The major scale always follows the same formula: tone, tone, semitone, tone, tone, tone, semitone. In C major it lands on the white keys. In other keys it forces sharps or flats.",
+          fr: "La gamme majeure suit toujours la même formule : ton, ton, demi-ton, ton, ton, ton, demi-ton. En {{C}} majeur, cette formule tombe sur les touches blanches. Dans les autres tonalités, elle oblige à ajouter des dièses ou des bémols.",
+          en: "The major scale always follows the same formula: tone, tone, semitone, tone, tone, tone, semitone. In {{C}} major it lands on the white keys. In other keys it forces sharps or flats.",
         },
       },
       {
@@ -2216,30 +2220,30 @@ export const LESSONS: Lesson[] = [
         timeSignature: "4/4",
         names: ["G", "A", "B", "C", "D", "E", "F♯", "G"],
         caption: {
-          fr: "Sol majeur : un seul dièse, le fa dièse, déjà dans l'armure.",
-          en: "G major: one sharp, F sharp, already in the key signature.",
+          fr: "{{G}} majeur : un seul dièse, le {{F♯}}, déjà dans l'armure.",
+          en: "{{G}} major: one sharp, {{F♯}}, already in the key signature.",
         },
       },
       {
         kind: "p",
         text: {
-          fr: "Sol majeur utilise le même doigté que do majeur : 1 2 3, passage du pouce, puis 2 3 4 5. Fa majeur ajoute un si bémol, ré majeur ajoute fa dièse et do dièse. Le doigté reste souvent le même ; ce sont les touches noires qui changent.",
-          en: "G major uses the same fingering as C major: 1 2 3, thumb pass, then 2 3 4 5. F major adds B flat; D major adds F sharp and C sharp. The fingering often stays the same; the black keys are what change.",
+          fr: "{{G}} majeur utilise le même doigté que {{C}} majeur : 1 2 3, passage du pouce, puis 2 3 4 5. {{F}} majeur ajoute un {{B♭}}, {{D}} majeur ajoute {{F♯}} et {{C♯}}. Le doigté reste souvent le même ; ce sont les touches noires qui changent.",
+          en: "{{G}} major uses the same fingering as {{C}} major: 1 2 3, thumb pass, then 2 3 4 5. {{F}} major adds {{B♭}}; {{D}} major adds {{F♯}} and {{C♯}}. The fingering often stays the same; the black keys are what change.",
         },
       },
       {
         kind: "p",
         text: {
-          fr: "Un arpège est une gamme d'accord : fondamentale, tierce, quinte, octave. En sol majeur : sol–si–ré–sol. On le joue souvent sur plusieurs octaves, avec le même passage du pouce. La gamme chauffe les doigts, l'arpège apprend les distances de l'accord.",
-          en: "An arpeggio is a chord spelled out: root, third, fifth, octave. In G major: G–B–D–G. It is often played over several octaves with the same thumb pass. The scale warms up the fingers; the arpeggio teaches chord distances.",
+          fr: "Un arpège est une gamme d'accord : fondamentale, tierce, quinte, octave. En {{G}} majeur : {{G}}–{{B}}–{{D}}–{{G}}. On le joue souvent sur plusieurs octaves, avec le même passage du pouce. La gamme chauffe les doigts, l'arpège apprend les distances de l'accord.",
+          en: "An arpeggio is a chord spelled out: root, third, fifth, octave. In {{G}} major: {{G}}–{{B}}–{{D}}–{{G}}. It is often played over several octaves with the same thumb pass. The scale warms up the fingers; the arpeggio teaches chord distances.",
         },
       },
       {
         kind: "keyboard",
         highlight: [67, 69, 71, 72, 74, 76, 78, 79],
         caption: {
-          fr: "Sol majeur sur une octave : le fa dièse est la seule touche noire.",
-          en: "G major over one octave: F sharp is the only black key.",
+          fr: "{{G}} majeur sur une octave : le {{F♯}} est la seule touche noire.",
+          en: "{{G}} major over one octave: {{F♯}} is the only black key.",
         },
       },
       {
@@ -2253,18 +2257,18 @@ export const LESSONS: Lesson[] = [
       {
         kind: "quiz",
         question: {
-          fr: "Quel bémol contient la gamme de fa majeur ?",
-          en: "Which flat does F major contain?",
+          fr: "Quel bémol contient la gamme de {{F}} majeur ?",
+          en: "Which flat does {{F}} major contain?",
         },
         options: [
-          { fr: "Si bémol", en: "B flat" },
-          { fr: "Mi bémol", en: "E flat" },
+          { fr: "{{B♭}}", en: "{{B♭}}" },
+          { fr: "{{E♭}}", en: "{{E♭}}" },
           { fr: "Aucun", en: "None" },
         ],
         answer: 0,
         explain: {
-          fr: "Fa majeur a un seul bémol : si bémol. C'est l'armure qui permet à la formule majeure de fonctionner en partant de fa.",
-          en: "F major has a single flat: B flat. It is the signature that makes the major formula work starting from F.",
+          fr: "{{F}} majeur a un seul bémol : {{B♭}}. C'est l'armure qui permet à la formule majeure de fonctionner en partant de {{F}}.",
+          en: "{{F}} major has a single flat: {{B♭}}. It is the signature that makes the major formula work starting from {{F}}.",
         },
       },
     ],
@@ -2274,7 +2278,7 @@ export const LESSONS: Lesson[] = [
       pool: [67, 69, 71, 72, 74, 76, 78, 79],
       matchOctave: true,
       length: 12,
-      prompt: { fr: "Jouez la note de sol majeur affichée", en: "Play the G major note shown" },
+      prompt: { fr: "Jouez la note de {{G}} majeur affichée", en: "Play the {{G}} major note shown" },
     },
   },
   {
@@ -2291,8 +2295,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Un accord écrit sur la portée se lit de bas en haut. Les notes empilées verticalement se jouent ensemble. En do majeur, l'accord parfait se présente do–mi–sol : c'est la position fondamentale, avec la fondamentale en bas.",
-          en: "A chord written on the staff is read from bottom to top. Vertically stacked notes are played together. In C major the triad appears as C–E–G: root position, with the root in the bass.",
+          fr: "Un accord écrit sur la portée se lit de bas en haut. Les notes empilées verticalement se jouent ensemble. En {{C}} majeur, l'accord parfait se présente {{C}}–{{E}}–{{G}} : c'est la position fondamentale, avec la fondamentale en bas.",
+          en: "A chord written on the staff is read from bottom to top. Vertically stacked notes are played together. In {{C}} major the triad appears as {{C}}–{{E}}–{{G}}: root position, with the root in the bass.",
         },
       },
       {
@@ -2310,15 +2314,15 @@ export const LESSONS: Lesson[] = [
         kind: "keyboard",
         highlight: [60, 64, 67],
         caption: {
-          fr: "Position fondamentale : do–mi–sol, la fondamentale en bas.",
-          en: "Root position: C–E–G, the root at the bottom.",
+          fr: "Position fondamentale : {{C}}–{{E}}–{{G}}, la fondamentale en bas.",
+          en: "Root position: {{C}}–{{E}}–{{G}}, the root at the bottom.",
         },
       },
       {
         kind: "p",
         text: {
-          fr: "Un renversement déplace la note la plus basse sans changer l'accord. Premier renversement de do majeur : mi–sol–do. Deuxième renversement : sol–do–mi. Ce sont toujours les mêmes trois notes, mais la basse change, et donc la couleur et la conduite des voix.",
-          en: "An inversion moves the lowest note without changing the chord. First inversion of C major: E–G–C. Second inversion: G–C–E. They are still the same three notes, but the bass changes, and with it the colour and voice leading.",
+          fr: "Un renversement déplace la note la plus basse sans changer l'accord. Premier renversement de {{C}} majeur : {{E}}–{{G}}–{{C}}. Deuxième renversement : {{G}}–{{C}}–{{E}}. Ce sont toujours les mêmes trois notes, mais la basse change, et donc la couleur et la conduite des voix.",
+          en: "An inversion moves the lowest note without changing the chord. First inversion of {{C}} major: {{E}}–{{G}}–{{C}}. Second inversion: {{G}}–{{C}}–{{E}}. They are still the same three notes, but the bass changes, and with it the colour and voice leading.",
         },
       },
       {
@@ -2328,16 +2332,16 @@ export const LESSONS: Lesson[] = [
         clef: "treble",
         timeSignature: "4/4",
         caption: {
-          fr: "Premier renversement écrit : mi–sol–do.",
-          en: "First inversion on the staff: E–G–C.",
+          fr: "Premier renversement écrit : {{E}}–{{G}}–{{C}}.",
+          en: "First inversion on the staff: {{E}}–{{G}}–{{C}}.",
         },
       },
       {
         kind: "keyboard",
         highlight: [64, 67, 72],
         caption: {
-          fr: "Premier renversement de do majeur : mi–sol–do.",
-          en: "First inversion of C major: E–G–C.",
+          fr: "Premier renversement de {{C}} majeur : {{E}}–{{G}}–{{C}}.",
+          en: "First inversion of {{C}} major: {{E}}–{{G}}–{{C}}.",
         },
       },
       {
@@ -2347,8 +2351,8 @@ export const LESSONS: Lesson[] = [
         clef: "treble",
         timeSignature: "4/4",
         caption: {
-          fr: "Deuxième renversement écrit : sol–do–mi.",
-          en: "Second inversion on the staff: G–C–E.",
+          fr: "Deuxième renversement écrit : {{G}}–{{C}}–{{E}}.",
+          en: "Second inversion on the staff: {{G}}–{{C}}–{{E}}.",
         },
       },
       {
@@ -2362,18 +2366,18 @@ export const LESSONS: Lesson[] = [
       {
         kind: "quiz",
         question: {
-          fr: "Quelle note est à la basse dans le premier renversement de do majeur ?",
-          en: "Which note is in the bass in the first inversion of C major?",
+          fr: "Quelle note est à la basse dans le premier renversement de {{C}} majeur ?",
+          en: "Which note is in the bass in the first inversion of {{C}} major?",
         },
         options: [
-          { fr: "Do", en: "C" },
-          { fr: "Mi", en: "E" },
-          { fr: "Sol", en: "G" },
+          { fr: "{{C}}", en: "{{C}}" },
+          { fr: "{{E}}", en: "{{E}}" },
+          { fr: "{{G}}", en: "{{G}}" },
         ],
         answer: 1,
         explain: {
-          fr: "Le premier renversement place la tierce (mi) à la basse, puis sol et do. L'accord reste do majeur, mais sa basse est mi.",
-          en: "First inversion puts the third (E) in the bass, then G and C. The chord is still C major, but its bass is E.",
+          fr: "Le premier renversement place la tierce ({{E}}) à la basse, puis {{G}} et {{C}}. L'accord reste {{C}} majeur, mais sa basse est {{E}}.",
+          en: "First inversion puts the third ({{E}}) in the bass, then {{G}} and {{C}}. The chord is still {{C}} major, but its bass is {{E}}.",
         },
       },
     ],
@@ -2513,8 +2517,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Un intervalle se compte en incluant la première et la dernière note. De do à mi, on compte do, ré, mi : c'est une tierce. De do à sol : do, ré, mi, fa, sol, une quinte. De do au do suivant : une octave.",
-          en: "An interval is counted inclusively, from the first note to the last. C to E is C, D, E — a third. C to G is C, D, E, F, G — a fifth. C to the next C is an octave.",
+          fr: "Un intervalle se compte en incluant la première et la dernière note. De {{C}} à {{E}}, on compte {{C}}, {{D}}, {{E}} : c'est une tierce. De {{C}} à {{G}} : {{C}}, {{D}}, {{E}}, {{F}}, {{G}}, une quinte. De {{C}} au {{C}} suivant : une octave.",
+          en: "An interval is counted inclusively, from the first note to the last. {{C}} to {{E}} is {{C}}, {{D}}, {{E}} — a third. {{C}} to {{G}} is {{C}}, {{D}}, {{E}}, {{F}}, {{G}} — a fifth. {{C}} to the next {{C}} is an octave.",
         },
       },
       {
@@ -2522,35 +2526,35 @@ export const LESSONS: Lesson[] = [
         notes: [60, 64],
         clef: "treble",
         names: ["C", "E"],
-        caption: { fr: "Une tierce majeure : do–mi.", en: "A major third: C–E." },
+        caption: { fr: "Une tierce majeure : {{C}}–{{E}}.", en: "A major third: {{C}}–{{E}}." },
       },
       {
         kind: "staff",
         notes: [60, 67],
         clef: "treble",
         names: ["C", "G"],
-        caption: { fr: "Une quinte juste : do–sol.", en: "A perfect fifth: C–G." },
+        caption: { fr: "Une quinte juste : {{C}}–{{G}}.", en: "A perfect fifth: {{C}}–{{G}}." },
       },
       {
         kind: "staff",
         notes: [60, 72],
         clef: "treble",
         names: ["C", "C"],
-        caption: { fr: "Une octave : do–do.", en: "An octave: C–C." },
+        caption: { fr: "Une octave : {{C}}–{{C}}.", en: "An octave: {{C}}–{{C}}." },
       },
       {
         kind: "tip",
         title: { fr: "Ancrez chaque intervalle dans une chanson", en: "Anchor each interval in a song" },
         text: {
-          fr: "Une quinte juste, c'est le début de « Ah ! vous dirai-je, maman ». Une octave, c'est « Somewhere Over the Rainbow ». Une tierce majeure, c'est le début de « Kumbaya ». Chanter l'intervalle avant de le jouer est la façon la plus rapide de l'entendre.",
-          en: "A perfect fifth is the opening of “Twinkle, Twinkle, Little Star”. An octave is “Somewhere Over the Rainbow”. A major third is the opening of “Kumbaya”. Singing the interval before playing it is the fastest way to hear it.",
+          fr: "Une quinte juste, c'est le premier saut de « Ah ! vous dirai-je, maman ». Une octave, c'est « Somewhere Over the Rainbow ». Une tierce majeure, c'est le début de « Kumbaya ». Chanter l'intervalle avant de le jouer est la façon la plus rapide de l'entendre.",
+          en: "The first leap of “Twinkle, Twinkle, Little Star” is a perfect fifth. An octave is “Somewhere Over the Rainbow”. A major third is the opening of “Kumbaya”. Singing the interval before playing it is the fastest way to hear it.",
         },
       },
       {
         kind: "quiz",
         question: {
-          fr: "Quel intervalle sépare do de sol ?",
-          en: "Which interval separates C and G?",
+          fr: "Quel intervalle sépare {{C}} de {{G}} ?",
+          en: "Which interval separates {{C}} and {{G}}?",
         },
         options: [
           { fr: "Une tierce", en: "A third" },
@@ -2559,8 +2563,8 @@ export const LESSONS: Lesson[] = [
         ],
         answer: 1,
         explain: {
-          fr: "C, D, E, F, G : cinq degrés, donc une quinte. C'est l'intervalle le plus stable après l'octave.",
-          en: "C, D, E, F, G: five degrees, so a fifth. It is the most stable interval after the octave.",
+          fr: "{{C}}, {{D}}, {{E}}, {{F}}, {{G}} : cinq degrés, donc une quinte. C'est l'intervalle le plus stable après l'octave.",
+          en: "{{C}}, {{D}}, {{E}}, {{F}}, {{G}}: five degrees, so a fifth. It is the most stable interval after the octave.",
         },
       },
     ],
@@ -2597,6 +2601,7 @@ export const LESSONS: Lesson[] = [
         durations: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
         timeSignature: "4/4",
         tuplets: [{ from: 0, to: 2, numNotes: 3, notesOccupied: 2 }],
+        rests: [{ after: 5, beats: 1 }],
         caption: {
           fr: "Un triolet : trois croches dans le temps de deux. Le chiffre 3 coiffe le groupe.",
           en: "A triplet: three eighth notes in the time of two. The number 3 brackets the group.",
@@ -2721,6 +2726,7 @@ export const LESSONS: Lesson[] = [
         kind: "staff",
         notes: [72, 74, 72, 71, 72],
         clef: "treble",
+        durations: [0.5, 0.5, 0.5, 0.5, 2],
         timeSignature: "4/4",
         names: ["C", "D", "C", "B", "C"],
         ornaments: [{ index: 0, mark: "tr" }],
@@ -2733,8 +2739,8 @@ export const LESSONS: Lesson[] = [
         ],
         texts: [{ index: 0, text: "trille" }],
         caption: {
-          fr: "Un trille écrit en toutes notes : do–ré–do–si–do, avec doigté et symbole.",
-          en: "A trill written out: C–D–C–B–C, with fingering and the ornament symbol.",
+          fr: "Un trille écrit en toutes notes : {{C}}–{{D}}–{{C}}–{{B}}–{{C}}, avec doigté et symbole.",
+          en: "A trill written out: {{C}}–{{D}}–{{C}}–{{B}}–{{C}}, with fingering and the ornament symbol.",
         },
       },
       {
@@ -2778,8 +2784,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Une gamme mineure a trois formes. La mineure naturelle suit l'armure sans altération supplémentaire : la mineur = la, si, do, ré, mi, fa, sol, la. La mineure harmonique monte le septième degré d'un demi-ton (sol dièse) pour créer une tension vers la tonique. La mineure mélodique monte en plus le sixième degré à la montée (fa dièse et sol dièse), puis revient à la forme naturelle à la descente.",
-          en: "A minor scale has three forms. Natural minor follows the key signature with no extra accidentals: A minor = A, B, C, D, E, F, G, A. Harmonic minor raises the seventh degree by a semitone (G sharp) to create tension toward the tonic. Melodic minor also raises the sixth degree ascending (F sharp and G sharp), then returns to natural minor descending.",
+          fr: "Une gamme mineure a trois formes. La mineure naturelle suit l'armure sans altération supplémentaire : {{A}} mineur = {{A}}, {{B}}, {{C}}, {{D}}, {{E}}, {{F}}, {{G}}, {{A}}. La mineure harmonique monte le septième degré d'un demi-ton ({{G♯}}) pour créer une tension vers la tonique. La mineure mélodique monte en plus le sixième degré à la montée ({{F♯}} et {{G♯}}), puis revient à la forme naturelle à la descente.",
+          en: "A minor scale has three forms. Natural minor follows the key signature with no extra accidentals: {{A}} minor = {{A}}, {{B}}, {{C}}, {{D}}, {{E}}, {{F}}, {{G}}, {{A}}. Harmonic minor raises the seventh degree by a semitone ({{G♯}}) to create tension toward the tonic. Melodic minor also raises the sixth degree ascending ({{F♯}} and {{G♯}}), then returns to natural minor descending.",
         },
       },
       {
@@ -2790,8 +2796,8 @@ export const LESSONS: Lesson[] = [
         timeSignature: "4/4",
         names: ["A", "B", "C", "D", "E", "F", "G", "A"],
         caption: {
-          fr: "La mineur naturelle : aucune altération, même armure que do majeur.",
-          en: "A natural minor: no accidentals, same signature as C major.",
+          fr: "{{A}} mineur naturelle : aucune altération, même armure que {{C}} majeur.",
+          en: "{{A}} natural minor: no accidentals, same signature as {{C}} major.",
         },
       },
       {
@@ -2802,41 +2808,41 @@ export const LESSONS: Lesson[] = [
         timeSignature: "4/4",
         names: ["A", "B", "C", "D", "E", "F", "G♯", "A"],
         caption: {
-          fr: "La mineur harmonique : le sol devient sol dièse.",
-          en: "A harmonic minor: G becomes G sharp.",
+          fr: "{{A}} mineur harmonique : le {{G}} devient {{G♯}}.",
+          en: "{{A}} harmonic minor: {{G}} becomes {{G♯}}.",
         },
       },
       {
         kind: "keyboard",
         highlight: [57, 59, 60, 62, 64, 65, 68, 69],
         caption: {
-          fr: "La mineur harmonique : la seule touche noire est le sol dièse.",
-          en: "A harmonic minor: the only black key is G sharp.",
+          fr: "{{A}} mineur harmonique : la seule touche noire est le {{G♯}}.",
+          en: "{{A}} harmonic minor: the only black key is {{G♯}}.",
         },
       },
       {
         kind: "tip",
         title: { fr: "La relative mineure", en: "The relative minor" },
         text: {
-          fr: "Chaque majeur a une relative mineure qui partage son armure, une tierce mineure plus bas. Do majeur et la mineur ont la même armure. Sol majeur et mi mineur aussi. C'est pourquoi une armure ne dit pas à elle seule si le morceau est majeur ou mineur : la tonique et la cadence le disent.",
-          en: "Every major key has a relative minor sharing its signature, a minor third below. C major and A minor share a signature. G major and E minor do too. That is why a key signature alone does not tell you major or minor: the tonic and the cadence do.",
+          fr: "Chaque majeur a une relative mineure qui partage son armure, une tierce mineure plus bas. {{C}} majeur et {{A}} mineur ont la même armure. {{G}} majeur et {{E}} mineur aussi. C'est pourquoi une armure ne dit pas à elle seule si le morceau est majeur ou mineur : la tonique et la cadence le disent.",
+          en: "Every major key has a relative minor sharing its signature, a minor third below. {{C}} major and {{A}} minor share a signature. {{G}} major and {{E}} minor do too. That is why a key signature alone does not tell you major or minor: the tonic and the cadence do.",
         },
       },
       {
         kind: "quiz",
         question: {
-          fr: "Quelle est la relative mineure de do majeur ?",
-          en: "What is the relative minor of C major?",
+          fr: "Quelle est la relative mineure de {{C}} majeur ?",
+          en: "What is the relative minor of {{C}} major?",
         },
         options: [
-          { fr: "La mineur", en: "A minor" },
-          { fr: "Mi mineur", en: "E minor" },
-          { fr: "Ré mineur", en: "D minor" },
+          { fr: "{{A}} mineur", en: "{{A}} minor" },
+          { fr: "{{E}} mineur", en: "{{E}} minor" },
+          { fr: "{{D}} mineur", en: "{{D}} minor" },
         ],
         answer: 0,
         explain: {
-          fr: "La relative mineure se trouve une tierce mineure sous la tonique majeure : do → la. Elle partage l'armure de do majeur.",
-          en: "The relative minor is a minor third below the major tonic: C → A. It shares C major's key signature.",
+          fr: "La relative mineure se trouve une tierce mineure sous la tonique majeure : {{C}} → {{A}}. Elle partage l'armure de {{C}} majeur.",
+          en: "The relative minor is a minor third below the major tonic: {{C}} → {{A}}. It shares {{C}} major's key signature.",
         },
       },
     ],
@@ -2846,7 +2852,7 @@ export const LESSONS: Lesson[] = [
       pool: [57, 59, 60, 62, 64, 65, 68, 69],
       matchOctave: true,
       length: 12,
-      prompt: { fr: "Jouez la note de la mineur affichée", en: "Play the A minor note shown" },
+      prompt: { fr: "Jouez la note de {{A}} mineur affichée", en: "Play the {{A}} minor note shown" },
     },
   },
   {
@@ -2863,8 +2869,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Un arpège déploie les notes d'un accord : fondamentale, tierce, quinte, octave. En do majeur : do, mi, sol, do. On le joue souvent sur deux ou trois octaves, avec un passage du pouce au même endroit que dans la gamme. L'arpège apprend les distances de l'accord, la gamme apprend le pas à pas.",
-          en: "An arpeggio spreads out a chord: root, third, fifth, octave. In C major: C, E, G, C. It is often played over two or three octaves, with the thumb pass in the same place as the scale. The arpeggio teaches chord distances; the scale teaches step-by-step motion.",
+          fr: "Un arpège déploie les notes d'un accord : fondamentale, tierce, quinte, octave. En {{C}} majeur : {{C}}, {{E}}, {{G}}, {{C}}. On le joue souvent sur deux ou trois octaves, avec un passage du pouce au même endroit que dans la gamme. L'arpège apprend les distances de l'accord, la gamme apprend le pas à pas.",
+          en: "An arpeggio spreads out a chord: root, third, fifth, octave. In {{C}} major: {{C}}, {{E}}, {{G}}, {{C}}. It is often played over two or three octaves, with the thumb pass in the same place as the scale. The arpeggio teaches chord distances; the scale teaches step-by-step motion.",
         },
       },
       {
@@ -2874,15 +2880,15 @@ export const LESSONS: Lesson[] = [
         timeSignature: "4/4",
         names: ["C", "E", "G", "C"],
         caption: {
-          fr: "L'arpège de do majeur : fondamentale, tierce, quinte, octave.",
-          en: "The C major arpeggio: root, third, fifth, octave.",
+          fr: "L'arpège de {{C}} majeur : fondamentale, tierce, quinte, octave.",
+          en: "The {{C}} major arpeggio: root, third, fifth, octave.",
         },
       },
       {
         kind: "p",
         text: {
-          fr: "Les mêmes gestes fonctionnent en sol majeur (sol–si–ré–sol), en fa majeur (fa–la–do–fa), en ré majeur (ré–fa dièse–la–ré). Ce qui change, ce sont les touches noires et l'armure. Travaillez une tonalité par semaine plutôt que toutes à la fois.",
-          en: "The same gestures work in G major (G–B–D–G), F major (F–A–C–F) and D major (D–F sharp–A–D). What changes is the black keys and the signature. Work one key per week rather than all at once.",
+          fr: "Les mêmes gestes fonctionnent en {{G}} majeur ({{G}}–{{B}}–{{D}}–{{G}}), en {{F}} majeur ({{F}}–{{A}}–{{C}}–{{F}}), en {{D}} majeur ({{D}}–{{F♯}}–{{A}}–{{D}}). Ce qui change, ce sont les touches noires et l'armure. Travaillez une tonalité par semaine plutôt que toutes à la fois.",
+          en: "The same gestures work in {{G}} major ({{G}}–{{B}}–{{D}}–{{G}}), {{F}} major ({{F}}–{{A}}–{{C}}–{{F}}) and {{D}} major ({{D}}–{{F♯}}–{{A}}–{{D}}). What changes is the black keys and the signature. Work one key per week rather than all at once.",
         },
       },
       {
@@ -2896,18 +2902,18 @@ export const LESSONS: Lesson[] = [
       {
         kind: "quiz",
         question: {
-          fr: "Quelles notes forment l'arpège de fa majeur ?",
-          en: "Which notes make up the F major arpeggio?",
+          fr: "Quelles notes forment l'arpège de {{F}} majeur ?",
+          en: "Which notes make up the {{F}} major arpeggio?",
         },
         options: [
-          { fr: "Fa–la–do–fa", en: "F–A–C–F" },
-          { fr: "Fa–sol–la–fa", en: "F–G–A–F" },
-          { fr: "Fa–la♭–do–fa", en: "F–A♭–C–F" },
+          { fr: "{{F}}–{{A}}–{{C}}–{{F}}", en: "{{F}}–{{A}}–{{C}}–{{F}}" },
+          { fr: "{{F}}–{{G}}–{{A}}–{{F}}", en: "{{F}}–{{G}}–{{A}}–{{F}}" },
+          { fr: "{{F}}–{{A♭}}–{{C}}–{{F}}", en: "{{F}}–{{A♭}}–{{C}}–{{F}}" },
         ],
         answer: 0,
         explain: {
-          fr: "Fa majeur a un si bémol à l'armure, mais l'arpège de fa majeur est fa–la–do–fa : fondamentale, tierce majeure, quinte, octave.",
-          en: "F major has a B flat in its signature, but the F major arpeggio is F–A–C–F: root, major third, fifth, octave.",
+          fr: "{{F}} majeur a un {{B♭}} à l'armure, mais l'arpège de {{F}} majeur est {{F}}–{{A}}–{{C}}–{{F}} : fondamentale, tierce majeure, quinte, octave.",
+          en: "{{F}} major has a {{B♭}} in its signature, but the {{F}} major arpeggio is {{F}}–{{A}}–{{C}}–{{F}}: root, major third, fifth, octave.",
         },
       },
     ],
@@ -2917,7 +2923,7 @@ export const LESSONS: Lesson[] = [
       pool: [60, 64, 67, 72],
       matchOctave: true,
       length: 10,
-      prompt: { fr: "Jouez la note de l'arpège de do affichée", en: "Play the C arpeggio note shown" },
+      prompt: { fr: "Jouez la note de l'arpège de {{C}} affichée", en: "Play the {{C}} arpeggio note shown" },
     },
   },
   {
@@ -2934,15 +2940,15 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "L'improvisation fait peur parce qu'on croit devoir trouver des notes neuves à chaque seconde. En réalité, elle repose sur des motifs répétés, variés et déplacés. Commencez avec cinq notes — do, ré, mi, fa, sol — et une seule cellule rythmique. Vous avez déjà un vocabulaire.",
-          en: "Improvisation feels scary because you think you must find new notes every second. In reality it rests on motifs repeated, varied and moved. Start with five notes — C, D, E, F, G — and a single rhythmic cell. You already have a vocabulary.",
+          fr: "L'improvisation fait peur parce qu'on croit devoir trouver des notes neuves à chaque seconde. En réalité, elle repose sur des motifs répétés, variés et déplacés. Commencez avec cinq notes — {{C}}, {{D}}, {{E}}, {{F}}, {{G}} — et une seule cellule rythmique. Vous avez déjà un vocabulaire.",
+          en: "Improvisation feels scary because you think you must find new notes every second. In reality it rests on motifs repeated, varied and moved. Start with five notes — {{C}}, {{D}}, {{E}}, {{F}}, {{G}} — and a single rhythmic cell. You already have a vocabulary.",
         },
       },
       {
         kind: "p",
         text: {
-          fr: "La main gauche peut tenir une note ou un rythme simple : un bourdon sur do, ou une basse do–sol. La main droite joue trois ou quatre notes, s'arrête, écoute, puis répond. Le silence fait partie de l'improvisation : il donne de l'espace à la phrase suivante.",
-          en: "The left hand can hold a note or a simple rhythm: a C drone, or a C–G bass. The right hand plays three or four notes, stops, listens, then answers. Silence is part of improvisation: it gives the next phrase room.",
+          fr: "La main gauche peut tenir une note ou un rythme simple : un bourdon sur {{C}}, ou une basse {{C}}–{{G}}. La main droite joue trois ou quatre notes, s'arrête, écoute, puis répond. Le silence fait partie de l'improvisation : il donne de l'espace à la phrase suivante.",
+          en: "The left hand can hold a note or a simple rhythm: a {{C}} drone, or a {{C}}–{{G}} bass. The right hand plays three or four notes, stops, listens, then answers. Silence is part of improvisation: it gives the next phrase room.",
         },
       },
       {
@@ -2996,8 +3002,8 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "La forme la plus simple est la phrase de quatre mesures : deux mesures « question », deux mesures « réponse ». La question peut finir sur la dominante (sol), la réponse sur la tonique (do). C'est ce retour à la tonique qui donne le sentiment d'achèvement.",
-          en: "The simplest shape is a four-bar phrase: two bars of “question”, two bars of “answer”. The question can end on the dominant (G), the answer on the tonic (C). That return to the tonic creates the sense of completion.",
+          fr: "La forme la plus simple est la phrase de quatre mesures : deux mesures « question », deux mesures « réponse ». La question peut finir sur la dominante ({{G}}), la réponse sur la tonique ({{C}}). C'est ce retour à la tonique qui donne le sentiment d'achèvement.",
+          en: "The simplest shape is a four-bar phrase: two bars of “question”, two bars of “answer”. The question can end on the dominant ({{G}}), the answer on the tonic ({{C}}). That return to the tonic creates the sense of completion.",
         },
       },
       {

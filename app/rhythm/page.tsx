@@ -27,17 +27,20 @@ export default function RhythmPage() {
   const runningRef = useRef(false);
 
   const tap = useCallback(() => {
-    if (runningRef.current) onsets.current.push(performance.now());
+    // Count-in beats must not score: wait until the first playing beat exists.
+    if (runningRef.current && beatTimes.current.length > 0) {
+      onsets.current.push(performance.now());
+    }
   }, []);
 
   useOnsetListener((at) => {
-    if (runningRef.current) onsets.current.push(at);
+    if (runningRef.current && beatTimes.current.length > 0) onsets.current.push(at);
   });
 
   // Space bar works as a tap without any microphone.
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      if (event.code !== "Space" || !runningRef.current) return;
+      if (event.code !== "Space" || event.repeat || !runningRef.current) return;
       event.preventDefault();
       tap();
     };
@@ -56,7 +59,7 @@ export default function RhythmPage() {
   const finish = useCallback(() => {
     stop();
     const times = beatTimes.current;
-    const list = onsets.current;
+    const list = [...onsets.current].sort((a, b) => a - b);
     let hits = 0;
     let offsetSum = 0;
     const results: Slot[] = [];
@@ -67,18 +70,22 @@ export default function RhythmPage() {
         continue;
       }
       let best: number | null = null;
-      for (const onset of list) {
+      let bestIndex = -1;
+      list.forEach((onset, onsetIndex) => {
         const diff = onset - at;
         if (Math.abs(diff) <= WINDOW_MS && (best === null || Math.abs(diff) < Math.abs(best))) {
           best = diff;
+          bestIndex = onsetIndex;
         }
-      }
-      if (best === null) {
+      });
+      if (best === null || bestIndex < 0) {
         results.push("miss");
       } else {
         hits++;
         offsetSum += best;
         results.push({ offset: best });
+        // One physical tap cannot satisfy two adjacent beats.
+        list.splice(bestIndex, 1);
       }
     }
     setSlots(results);

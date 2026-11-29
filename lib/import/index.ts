@@ -95,7 +95,14 @@ export function importScore(fileName: string, data: string | ArrayBuffer): Impor
   const fallbackTitle = titleFromFileName(fileName) || "Imported piece";
 
   if (data instanceof ArrayBuffer) {
-    return finish(parseMidi(data), fallbackTitle);
+    try {
+      return finish(parseMidi(data), fallbackTitle);
+    } catch {
+      return {
+        ok: false,
+        error: "This MIDI file is damaged or incomplete.",
+      };
+    }
   }
 
   const text = data.replace(/^\uFEFF/, "");

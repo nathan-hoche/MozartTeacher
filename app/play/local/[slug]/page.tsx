@@ -49,7 +49,10 @@ export default function LocalPiecePage() {
           <h2 className="display text-xl text-ivory">{t("playPage.pulseTitle")}</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted">{t("playPage.pulseText")}</p>
         </div>
-        <Metronome initialBpm={piece.bpm > 120 ? 80 : piece.bpm} />
+        <Metronome
+          initialBpm={piece.bpm > 120 ? 80 : piece.bpm}
+          beatsPerBar={Math.max(1, ((piece.meter?.[0] ?? 4) * 4) / (piece.meter?.[1] ?? 4))}
+        />
       </div>
     </div>
   );

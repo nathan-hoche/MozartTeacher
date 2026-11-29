@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getEngine } from "@/lib/engine";
 
-export function Metronome({ initialBpm = 80 }: { initialBpm?: number }) {
+export function Metronome({
+  initialBpm = 80,
+  beatsPerBar = 4,
+}: {
+  initialBpm?: number;
+  beatsPerBar?: number;
+}) {
   const { t } = useTranslation();
   const [bpm, setBpm] = useState(initialBpm);
   const [playing, setPlaying] = useState(false);
@@ -12,10 +18,10 @@ export function Metronome({ initialBpm = 80 }: { initialBpm?: number }) {
 
   useEffect(() => {
     if (!playing) return;
-    getEngine().startMetronome(bpm, 4, (nextBeat) => setBeat(nextBeat));
+    getEngine().startMetronome(bpm, beatsPerBar, (nextBeat) => setBeat(nextBeat));
     return () => getEngine().stopMetronome();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing]);
+  }, [playing, beatsPerBar]);
 
   useEffect(() => {
     getEngine().setMetronomeBpm(bpm);
@@ -36,7 +42,7 @@ export function Metronome({ initialBpm = 80 }: { initialBpm?: number }) {
             {playing ? t("metronome.stop") : t("metronome.start")}
           </button>
           <div className="flex items-center gap-1.5" aria-hidden="true">
-            {[0, 1, 2, 3].map((index) => (
+            {Array.from({ length: beatsPerBar }, (_, index) => (
               <span
                 key={index}
                 className={`h-2.5 w-2.5 rounded-full transition-all duration-100 ${

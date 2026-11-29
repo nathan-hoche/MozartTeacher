@@ -12,7 +12,7 @@ import { COMPUTER_KEYS, COMPUTER_WHITE_KEYS } from "@/lib/computer-keys";
 import { LESSONS } from "@/lib/curriculum";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
-import { formatPitchClasses, pitchClassLabel } from "@/lib/notes";
+import { formatPitchClasses, pitchClassLabel, renderNoteText } from "@/lib/notes";
 import { currentStreak, useProgress } from "@/lib/progress";
 
 export default function Home() {
@@ -29,7 +29,7 @@ export default function Home() {
     LESSONS.find((lesson) => !progress.lessons[lesson.slug]?.completed) ??
     LESSONS[LESSONS.length - 1];
   const completed = LESSONS.filter((lesson) => progress.lessons[lesson.slug]?.completed).length;
-  const nextTitle = pick(nextLesson.title, locale);
+  const nextTitle = renderNoteText(pick(nextLesson.title, locale), format);
   const keyboardLegend = formatPitchClasses(
     COMPUTER_WHITE_KEYS.map((key) => COMPUTER_KEYS[key]),
     format,

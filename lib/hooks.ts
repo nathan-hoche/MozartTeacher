@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getEngine, type EngineState, type NoteEvent, type PitchFrame } from "./engine";
 import { COMPUTER_KEYS } from "./computer-keys";
+import { onMidiNote } from "./midi";
+import { midiToName } from "./music";
 
 const SERVER_STATE: EngineState = { mic: "idle", piano: "idle", errorCode: null, sampleRate: 0 };
 
@@ -54,6 +56,24 @@ export function useNoteListener(handler: (event: NoteEvent) => void) {
     ref.current = handler;
   });
   useEffect(() => getEngine().onNote((event) => ref.current(event)), []);
+  // A MIDI keyboard is monophonic for the single-note drills too: each note-on
+  // arrives as a note event, so the same exercises work without the mic.
+  useEffect(
+    () =>
+      onMidiNote(({ midi, on }) => {
+        if (!on) return;
+        ref.current({
+          midi,
+          name: midiToName(midi),
+          freq: 0,
+          clarity: 1,
+          rms: 1,
+          at: performance.now(),
+          source: "midi",
+        });
+      }),
+    [],
+  );
 }
 
 /**

@@ -1,7 +1,14 @@
 import { PIECES, pieceCollection, type Piece } from "@/lib/curriculum";
+import { ETUDES } from "@/lib/etudes";
+import { EXERCISES } from "@/lib/exercises";
 import { LIBRARY_PIECES } from "@/lib/library";
 
-export const ALL_PIECES: Piece[] = [...PIECES, ...LIBRARY_PIECES];
+/** The graded course: original course pieces plus the curated 20-etude set. */
+export const COURSE_PIECES: Piece[] = [...PIECES, ...ETUDES].sort(
+  (a, b) => a.level - b.level,
+);
+
+export const ALL_PIECES: Piece[] = [...COURSE_PIECES, ...LIBRARY_PIECES, ...EXERCISES];
 
 export function allPieceBySlug(slug: string): Piece | undefined {
   return ALL_PIECES.find((piece) => piece.slug === slug);
@@ -17,7 +24,8 @@ export function pieceHref(piece: Piece): string {
 export function collectionPieces(piece: Piece): Piece[] {
   const collection = pieceCollection(piece);
   if (collection === "library") return LIBRARY_PIECES;
-  if (collection === "course") return PIECES;
+  if (collection === "course") return COURSE_PIECES;
+  if (collection === "exercise") return EXERCISES;
   return [];
 }
 

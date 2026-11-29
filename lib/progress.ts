@@ -28,6 +28,8 @@ export type PracticeSession = {
   notes: number;
   /** optional display name (custom pieces, tools) */
   label?: string;
+  /** average absolute timing error in milliseconds (tempo mode) */
+  timing?: number;
 };
 
 export type Progress = {
@@ -121,7 +123,7 @@ export function recordAnswer(midi: number, correct: boolean, ms?: number) {
 export function recordSession(
   lessonSlug: string,
   accuracy: number,
-  options: { kind?: SessionKind; notes?: number; label?: string } = {},
+  options: { kind?: SessionKind; notes?: number; label?: string; timing?: number } = {},
 ) {
   const current = read();
   const prev = current.lessons[lessonSlug] ?? { sessions: 0, bestAccuracy: 0, lastAt: 0, completed: false };
@@ -132,6 +134,7 @@ export function recordSession(
     accuracy,
     notes: options.notes ?? 0,
     label: options.label,
+    timing: options.timing,
   };
   const next: Progress = {
     ...current,

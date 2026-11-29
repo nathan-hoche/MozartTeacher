@@ -19,10 +19,11 @@ export type ImportedScore = {
   composer: string;
   bpm: number;
   notes: ImportedNote[];
+  left?: ImportedNote[];
   meter: ImportMeter;
   clef: "treble" | "bass";
   warnings: ImportWarning[];
-  level: 1 | 2 | 3;
+  level: 1 | 2 | 3 | 4 | 5 | 6;
 };
 
 export type ImportResult =
@@ -59,6 +60,9 @@ function finish(
   if (!parsed.ok) return parsed;
   const warnings = [...parsed.score.warnings];
   const notes = normaliseNotes(parsed.score.notes, warnings);
+  const left = parsed.score.left
+    ? normaliseNotes(parsed.score.left, warnings)
+    : undefined;
 
   if (notes.length === 0) {
     return { ok: false, error: "No playable notes were found after cleaning up the score." };
@@ -76,6 +80,7 @@ function finish(
       ...parsed.score,
       title: parsed.score.title || fallbackTitle,
       notes,
+      left: left && left.length > 0 ? left : undefined,
       warnings,
       level: suggestLevel(notes),
     },

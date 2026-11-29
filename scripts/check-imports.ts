@@ -88,6 +88,40 @@ if (xmlResult.ok) {
   );
 }
 
+const twoStaffXml = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>4</divisions><staves>2</staves>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+        <clef number="1"><sign>G</sign><line>2</line></clef>
+        <clef number="2"><sign>F</sign><line>4</line></clef>
+      </attributes>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type><staff>1</staff></note>
+      <note><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type><staff>1</staff></note>
+      <note><chord/><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type><staff>1</staff></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type><staff>1</staff></note>
+      <backup><duration>8</duration></backup>
+      <note><pitch><step>C</step><octave>3</octave></pitch><duration>8</duration><type>half</type><staff>2</staff></note>
+    </measure>
+  </part>
+</score-partwise>`;
+
+const twoStaff = parseMusicXml(twoStaffXml);
+check("MusicXML two staves parse", twoStaff.ok, twoStaff);
+if (twoStaff.ok) {
+  check("MusicXML two staves right length", twoStaff.score.notes.length === 2, twoStaff.score.notes);
+  check(
+    "MusicXML chord preserved",
+    twoStaff.score.notes[0]?.midis?.join(",") === "60,64,67",
+    twoStaff.score.notes,
+  );
+  check("MusicXML left hand length", twoStaff.score.left?.length === 1, twoStaff.score.left);
+  check("MusicXML left hand pitch", twoStaff.score.left?.[0]?.midi === 48, twoStaff.score.left);
+}
+
 const midiResult = parseMidi(midi);
 check("MIDI parses", midiResult.ok, midiResult);
 if (midiResult.ok) {

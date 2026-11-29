@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Keyboard } from "@/components/Keyboard";
+import { Recorder } from "@/components/Recorder";
 import { Staff } from "@/components/Staff";
 import { MicMeter, EnableMic } from "@/components/Mic";
 import { useNoteFormat } from "@/components/NoteFormatProvider";
 import { getEngine } from "@/lib/engine";
 import { useComputerKeyboard, useEngineState, useNoteListener } from "@/lib/hooks";
+import { useMidiChord } from "@/lib/midi";
 import { snapToWhiteRange } from "@/lib/music";
 import type { Clef } from "@/lib/music";
 import { formatNote, pitchClassLabel } from "@/lib/notes";
@@ -15,14 +17,97 @@ import { distanceText } from "@/lib/i18n/format";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
 import { loadPracticeBpm, savePracticeBpm } from "@/lib/practice-prefs";
+import { transcribeMicrophone } from "@/lib/polyphonic";
 import { recordAnswer, recordSession } from "@/lib/progress";
 import type { Piece } from "@/lib/curriculum";
 
-type Note = { midi: number; beats: number };
-type Hand = "right" | "left";
+type Note = { midi: number; beats: number; midis?: number[] };
+type Hand = "right" | "left" | "both";
+type CombinedNote = Note & { rightIndex?: number; leftIndex?: number };
 type Mode = "wait" | "tempo";
 type Phase = "ready" | "playing" | "done";
 type Loop = { start: number; end: number };
+type Timing = { count: number; sumAbs: number; onTime: number; early: number; late: number };
+
+/** Expand `[from, to]` repeat sections once, keeping the written order. */
+function expandRepeats(notes: Note[], repeats?: [number, number][]): Note[] {
+  if (!repeats || repeats.length === 0) return notes;
+  const starts = new Map<number, number>();
+  repeats.forEach(([from, to]) => {
+    if (from >= 0 && to >= from && to < notes.length) starts.set(from, to);
+  });
+  if (starts.size === 0) return notes;
+
+  const out: Note[] = [];
+  let index = 0;
+  while (index < notes.length) {
+    const end = starts.get(index);
+    if (end !== undefined) {
+      const section = notes.slice(index, end + 1);
+      out.push(...section, ...section);
+      index = end + 1;
+    } else {
+      out.push(notes[index]);
+      index++;
+    }
+  }
+  return out;
+}
+
+const EMPTY_TIMING: Timing = { count: 0, sumAbs: 0, onTime: 0, early: 0, late: 0 };
+const TIMING_WINDOW_MS = 120;
+
+function pitchClassSet(midis: number[]): number[] {
+  return [...new Set(midis.map((midi) => ((midi % 12) + 12) % 12))].sort((a, b) => a - b);
+}
+
+function timedNotes(notes: Note[]) {
+  let onset = 0;
+  return notes.map((note, index) => {
+    const event = {
+      onset,
+      index,
+      beats: note.beats,
+      midis: note.midis && note.midis.length > 0 ? note.midis : [note.midi],
+    };
+    onset += note.beats;
+    return event;
+  });
+}
+
+/**
+ * Merge right and left hands onto one onset timeline. Sustained notes are
+ * checked when struck, not re-checked on every right-hand note underneath them.
+ */
+function mergeHands(right: Note[], left: Note[]): CombinedNote[] {
+  type Bucket = { midis: number[]; beats: number; rightIndex?: number; leftIndex?: number };
+  const buckets = new Map<number, Bucket>();
+  const add = (event: ReturnType<typeof timedNotes>[number], side: "right" | "left") => {
+    const key = Math.round(event.onset * 1000) / 1000;
+    const bucket = buckets.get(key) ?? { midis: [], beats: event.beats };
+    bucket.midis.push(...event.midis);
+    bucket.beats = Math.max(bucket.beats, event.beats);
+    if (side === "right") bucket.rightIndex = event.index;
+    else bucket.leftIndex = event.index;
+    buckets.set(key, bucket);
+  };
+  timedNotes(right).forEach((event) => add(event, "right"));
+  timedNotes(left).forEach((event) => add(event, "left"));
+
+  const onsets = [...buckets.keys()].sort((a, b) => a - b);
+  return onsets.map((onset, index) => {
+    const bucket = buckets.get(onset)!;
+    const next = onsets[index + 1];
+    const midis = [...new Set(bucket.midis)].sort((a, b) => a - b);
+    return {
+      midi: midis[midis.length - 1],
+      beats: next !== undefined ? Math.max(0.25, next - onset) : Math.max(0.25, bucket.beats),
+      midis,
+      rightIndex: bucket.rightIndex,
+      leftIndex: bucket.leftIndex,
+    };
+  });
+}
 
 function buildSystems(notes: Note[], beatsPerBar: number) {
   const systemBeats = Math.max(4, beatsPerBar * 2);
@@ -69,19 +154,33 @@ export function PlayAlong({
   const [practiceBpm, setPracticeBpm] = useState(piece.bpm);
   const [loop, setLoop] = useState<Loop | null>(null);
   const [demoing, setDemoing] = useState(false);
+  const [timing, setTiming] = useState<Timing>(EMPTY_TIMING);
+  const [capturingChord, setCapturingChord] = useState(false);
 
   const indexRef = useRef(0);
   const hitRef = useRef(false);
+  const noteStartedAt = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tempoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const demoTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const demoToken = useRef(0);
 
   const hasLeft = Boolean(piece.left && piece.left.length > 0);
-  const activeNotes = useMemo<Note[]>(
-    () => (hand === "left" && piece.left ? piece.left : piece.notes),
-    [hand, piece],
+  const rightNotes = useMemo(
+    () => expandRepeats(piece.notes, piece.repeats),
+    [piece],
   );
+  const leftNotes = useMemo<Note[]>(
+    () => (piece.left ? piece.left : []),
+    [piece],
+  );
+  const activeNotes = useMemo<CombinedNote[]>(() => {
+    if (hand === "both" && leftNotes.length > 0) {
+      return mergeHands(rightNotes, leftNotes);
+    }
+    if (hand === "left") return leftNotes;
+    return rightNotes;
+  }, [hand, leftNotes, rightNotes]);
   const activeClef: Clef = hand === "left" ? "bass" : "treble";
   const total = activeNotes.length;
   const note = activeNotes[index] ?? activeNotes[0];
@@ -96,6 +195,14 @@ export function PlayAlong({
   const systems = useMemo(
     () => buildSystems(activeNotes, beatsPerBar),
     [activeNotes, beatsPerBar],
+  );
+  const rightSystems = useMemo(
+    () => buildSystems(rightNotes, beatsPerBar),
+    [rightNotes, beatsPerBar],
+  );
+  const leftSystems = useMemo(
+    () => buildSystems(leftNotes, beatsPerBar),
+    [leftNotes, beatsPerBar],
   );
 
   const sectionLabel = useCallback(
@@ -166,6 +273,7 @@ export function PlayAlong({
     setFeedback(null);
     setWrong(null);
     setCountIn(false);
+    setTiming(EMPTY_TIMING);
     setPhase("playing");
   }, [cancelDemo, loop]);
 
@@ -190,6 +298,7 @@ export function PlayAlong({
         setFeedback(null);
         setWrong(null);
       }
+      hitRef.current = false;
     }, 380);
   }, [activeNotes.length, loop]);
 
@@ -200,6 +309,7 @@ export function PlayAlong({
     const start = loop?.start ?? 0;
     const end = loop?.end ?? notes.length;
     setCountIn(true);
+    setTiming(EMPTY_TIMING);
     getEngine().startMetronome(practiceBpm, 4, () => {});
 
     const step = (i: number) => {
@@ -216,6 +326,7 @@ export function PlayAlong({
       indexRef.current = i;
       setIndex(i);
       hitRef.current = false;
+      noteStartedAt.current = performance.now();
       setFeedback(null);
       const ms = Math.max(220, notes[i].beats * beatMs);
       tempoTimer.current = setTimeout(() => {
@@ -248,7 +359,7 @@ export function PlayAlong({
     setDemoing(true);
     const tracks = loop
       ? [activeNotes.slice(loop.start, loop.end)]
-      : [piece.notes, ...(piece.left ? [piece.left] : [])];
+      : [rightNotes, ...(leftNotes.length > 0 ? [leftNotes] : [])];
     let seconds = 0;
     try {
       seconds = await getEngine().playSequence(
@@ -273,18 +384,30 @@ export function PlayAlong({
         getEngine().stopSequence();
       }, seconds * 1000 + 250),
     );
-  }, [activeNotes, clearTimers, loop, piece, practiceBpm]);
+  }, [activeNotes, clearTimers, leftNotes, loop, practiceBpm, rightNotes]);
 
   const answer = useCallback(
-    (midi: number) => {
+    (midi: number, source?: "mic" | "midi") => {
       if (phase !== "playing" || !note) return;
       const target = activeNotes[indexRef.current];
       if (!target) return;
+
+      // A chord target needs all tones; the MIDI chord listener below decides.
+      // The mic and on-screen keys still grade the written top note.
+      if (target.midis && target.midis.length > 1 && source === "midi") return;
 
       if (mode === "tempo") {
         if (midi === target.midi) {
           if (!hitRef.current) {
             hitRef.current = true;
+            const offset = performance.now() - noteStartedAt.current;
+            setTiming((prev) => ({
+              count: prev.count + 1,
+              sumAbs: prev.sumAbs + Math.abs(offset),
+              onTime: prev.onTime + (Math.abs(offset) <= TIMING_WINDOW_MS ? 1 : 0),
+              early: prev.early + (offset < -TIMING_WINDOW_MS ? 1 : 0),
+              late: prev.late + (offset > TIMING_WINDOW_MS ? 1 : 0),
+            }));
             recordAnswer(target.midi, true);
             setFeedback(t("player.correct"));
             setWrong(null);
@@ -321,8 +444,75 @@ export function PlayAlong({
     [phase, note, activeNotes, mode, advance, t, format],
   );
 
-  useNoteListener((event) => answer(event.midi));
-  useComputerKeyboard(mic !== "on", answer);
+  useNoteListener((event) => answer(event.midi, event.source));
+  useComputerKeyboard(mic !== "on", (midi) => answer(midi));
+
+  const acceptChordTarget = useCallback(
+    (target: Note) => {
+      if (mode === "tempo") {
+        if (hitRef.current) return;
+        hitRef.current = true;
+        const offset = performance.now() - noteStartedAt.current;
+        setTiming((prev) => ({
+          count: prev.count + 1,
+          sumAbs: prev.sumAbs + Math.abs(offset),
+          onTime: prev.onTime + (Math.abs(offset) <= TIMING_WINDOW_MS ? 1 : 0),
+          early: prev.early + (offset < -TIMING_WINDOW_MS ? 1 : 0),
+          late: prev.late + (offset > TIMING_WINDOW_MS ? 1 : 0),
+        }));
+        recordAnswer(target.midi, true);
+        setFeedback(t("player.correct"));
+        setWrong(null);
+        return;
+      }
+
+      if (timer.current) return;
+      recordAnswer(target.midi, true);
+      setHits((value) => value + 1);
+      setFeedback(t("player.correct"));
+      setWrong(null);
+      advance();
+    },
+    [advance, mode, t],
+  );
+
+  useMidiChord((held) => {
+    if (phase !== "playing") return;
+    const target = activeNotes[indexRef.current];
+    if (!target?.midis || target.midis.length < 2) return;
+    const targetClasses = pitchClassSet(target.midis);
+    const heldClasses = pitchClassSet(held);
+    if (
+      heldClasses.length !== targetClasses.length ||
+      heldClasses.some((pitchClass, index) => pitchClass !== targetClasses[index])
+    ) {
+      return;
+    }
+    acceptChordTarget(target);
+  });
+
+  const captureChord = useCallback(async () => {
+    const target = activeNotes[indexRef.current];
+    if (!target?.midis || target.midis.length < 2 || capturingChord) return;
+    setCapturingChord(true);
+    try {
+      const result = await transcribeMicrophone(1600);
+      const targetClasses = pitchClassSet(target.midis);
+      const heard = result.pitchClasses;
+      if (
+        heard.length === targetClasses.length &&
+        heard.every((pitchClass, index) => pitchClass === targetClasses[index])
+      ) {
+        acceptChordTarget(target);
+      } else {
+        setFeedback(t("player.chordNotHeard"));
+      }
+    } catch {
+      setFeedback(t("player.chordCaptureError"));
+    } finally {
+      setCapturingChord(false);
+    }
+  }, [acceptChordTarget, activeNotes, capturingChord, t]);
 
   useEffect(() => {
     if (phase !== "done") return;
@@ -332,6 +522,7 @@ export function PlayAlong({
       kind: "piece",
       notes: practiceTotal,
       label: title,
+      timing: timing.count > 0 ? timing.sumAbs / timing.count : undefined,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
@@ -344,6 +535,7 @@ export function PlayAlong({
     setIndex(0);
     setHits(0);
     setErrors(0);
+    setTiming(EMPTY_TIMING);
     setFeedback(null);
     setWrong(null);
     indexRef.current = 0;
@@ -355,9 +547,73 @@ export function PlayAlong({
     setIndex(loop?.start ?? 0);
     setHits(0);
     setErrors(0);
+    setTiming(EMPTY_TIMING);
     setFeedback(null);
     setWrong(null);
     indexRef.current = loop?.start ?? 0;
+  };
+
+  const renderGrandScore = (highlight?: number) => {
+    const current = highlight !== undefined ? activeNotes[highlight] : undefined;
+    const rightTarget = current?.rightIndex;
+    const leftTarget = current?.leftIndex;
+
+    const staff = (
+      clef: Clef,
+      systemsForHand: ReturnType<typeof buildSystems>,
+      target?: number,
+      key?: string,
+    ) => (
+      <div>
+        {systemsForHand.map((system, systemIndex) => (
+          <Staff
+            key={systemIndex}
+            notes={system.notes.map((entry) => entry.midi)}
+            durations={system.notes.map((entry) => entry.beats)}
+            chords={
+              system.notes.some((entry) => entry.midis)
+                ? system.notes.map((entry) => entry.midis ?? [entry.midi])
+                : undefined
+            }
+            clef={clef}
+            keySignature={key}
+            timeSignature={`${meterNumerator}/${meterDenominator}`}
+            beatsPerBar={beatsPerBar}
+            height={110}
+            maxNoteWidth={95}
+            highlight={
+              target !== undefined &&
+              target >= system.start &&
+              target < system.start + system.notes.length
+                ? target - system.start
+                : undefined
+            }
+            names={
+              showNames
+                ? system.notes.map((entry) => pitchClassLabel(entry.midi % 12, format))
+                : undefined
+            }
+          />
+        ))}
+      </div>
+    );
+
+    return (
+      <div className="space-y-2">
+        <div>
+          <p className="mb-1 text-[10px] uppercase tracking-[0.14em] text-muted">
+            {t("player.handRight")}
+          </p>
+          {staff("treble", rightSystems, rightTarget, piece.keySignature)}
+        </div>
+        <div>
+          <p className="mb-1 text-[10px] uppercase tracking-[0.14em] text-muted">
+            {t("player.handLeft")}
+          </p>
+          {staff("bass", leftSystems, leftTarget, piece.keySignature)}
+        </div>
+      </div>
+    );
   };
 
   const renderScore = (highlight?: number) => (
@@ -379,7 +635,15 @@ export function PlayAlong({
             <Staff
               notes={system.notes.map((entry) => entry.midi)}
               durations={system.notes.map((entry) => entry.beats)}
+              chords={
+                system.notes.some((entry) => entry.midis)
+                  ? system.notes.map((entry) => entry.midis ?? [entry.midi])
+                  : undefined
+              }
               clef={activeClef}
+              keySignature={hand === "right" ? piece.keySignature : undefined}
+              timeSignature={`${meterNumerator}/${meterDenominator}`}
+              beatsPerBar={beatsPerBar}
               height={125}
               maxNoteWidth={95}
               highlight={
@@ -417,10 +681,23 @@ export function PlayAlong({
           </>
         ) : null}
 
+        {piece.practice && piece.practice.length > 0 ? (
+          <div className="mt-4 rounded-xl border border-brass/20 bg-brass/[0.03] p-4">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-brass">
+              {t("player.practicePlan")}
+            </p>
+            <ol className="mt-2 space-y-1 text-xs leading-relaxed text-muted">
+              {piece.practice.map((step) => (
+                <li key={pick(step, locale)}>· {pick(step, locale)}</li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+
         <div className="mt-6 flex flex-wrap items-center gap-2">
           {hasLeft ? (
             <div className="flex rounded-full border border-line p-0.5">
-              {(["right", "left"] as const).map((option) => (
+              {(["right", "left", "both"] as const).map((option) => (
                 <button
                   key={option}
                   type="button"
@@ -430,7 +707,11 @@ export function PlayAlong({
                     hand === option ? "bg-white/10 text-ivory" : "text-muted hover:text-ivory"
                   }`}
                 >
-                  {option === "right" ? t("player.handRight") : t("player.handLeft")}
+                  {option === "right"
+                    ? t("player.handRight")
+                    : option === "left"
+                      ? t("player.handLeft")
+                      : t("player.handBoth")}
                 </button>
               ))}
             </div>
@@ -526,7 +807,9 @@ export function PlayAlong({
           </div>
         </div>
 
-        <div className={showHeading ? "mt-6" : "mt-4"}>{renderScore()}</div>
+        <div className={showHeading ? "mt-6" : "mt-4"}>
+          {hand === "both" && hasLeft ? renderGrandScore() : renderScore()}
+        </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button
@@ -560,6 +843,7 @@ export function PlayAlong({
           {loop && loopLabel ? ` · ${t("player.loopOn", { range: loopLabel })}` : ""}
           {hasLeft && hand === "left" ? ` · ${t("player.leftSimplified")}` : ""}
         </p>
+        <Recorder className="mt-4" />
       </div>
     );
   }
@@ -584,12 +868,29 @@ export function PlayAlong({
             ? t("player.doneClean")
             : t("player.doneErrors", { count: errors })}
         </p>
-        <div className="mt-6 flex items-center justify-center gap-6 text-sm">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-sm">
           <span className="text-sage">
             {t("player.hits", { count: hits })}
           </span>
           <span className="text-muted">{Math.round(accuracy * 100)} %</span>
+          {timing.count > 0 ? (
+            <span className="text-muted">
+              {t("player.timingScore", {
+                ms: Math.round(timing.sumAbs / timing.count),
+                onTime: timing.onTime,
+                count: timing.count,
+              })}
+            </span>
+          ) : null}
         </div>
+        {timing.count > 0 ? (
+          <p className="mt-2 text-xs text-muted">
+            {t("player.timingDetail", {
+              early: timing.early,
+              late: timing.late,
+            })}
+          </p>
+        ) : null}
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <button
             type="button"
@@ -623,6 +924,7 @@ export function PlayAlong({
                 : t("player.hearWhole")}
           </button>
         </div>
+        <Recorder className="mt-6 text-left" />
       </div>
     );
   }
@@ -634,7 +936,12 @@ export function PlayAlong({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[11px] uppercase tracking-[0.18em] text-brass">
-              {title} · {hand === "left" ? t("player.handLeft") : t("player.handRight")}
+              {title} ·{" "}
+              {hand === "left"
+                ? t("player.handLeft")
+                : hand === "both"
+                  ? t("player.handBoth")
+                  : t("player.handRight")}
               {loop && loopLabel ? ` · ${t("player.loopOn", { range: loopLabel })}` : ""}
             </p>
             <p className="display mt-1 text-2xl text-ivory">
@@ -664,7 +971,9 @@ export function PlayAlong({
           </div>
         </div>
 
-        <div className="mt-4">{renderScore(index)}</div>
+        <div className="mt-4">
+          {hand === "both" && hasLeft ? renderGrandScore(index) : renderScore(index)}
+        </div>
 
         <div className="mt-2 min-h-[46px] text-center" aria-live="polite">
           {feedback ? (
@@ -684,10 +993,24 @@ export function PlayAlong({
           <button
             type="button"
             className="btn btn-ghost px-3 py-1.5 text-xs"
-            onClick={() => getEngine().noteOn(note.midi, 1.4)}
+            onClick={() =>
+              note.midis && note.midis.length > 1
+                ? getEngine().chordOn(note.midis, 1.6)
+                : getEngine().noteOn(note.midi, 1.4)
+            }
           >
             {t("player.hearThisNote")}
           </button>
+          {note.midis && note.midis.length > 1 && mic === "on" ? (
+            <button
+              type="button"
+              className="btn btn-ghost px-3 py-1.5 text-xs"
+              onClick={() => void captureChord()}
+              disabled={capturingChord}
+            >
+              {capturingChord ? t("player.listeningChord") : t("player.captureChord")}
+            </button>
+          ) : null}
           <button
             type="button"
             className="btn btn-ghost px-3 py-1.5 text-xs"

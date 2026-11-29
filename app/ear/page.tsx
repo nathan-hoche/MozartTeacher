@@ -9,6 +9,8 @@ import { useComputerKeyboard, useEngineState, useNoteListener } from "@/lib/hook
 import { useNoteFormat } from "@/components/NoteFormatProvider";
 import { formatNote } from "@/lib/notes";
 import { recordSession } from "@/lib/progress";
+import { useMidi, useMidiChord } from "@/lib/midi";
+import { transcribeMicrophone } from "@/lib/polyphonic";
 
 const TOTAL = 10;
 const NOTE_POOL = [60, 62, 64, 65, 67, 69, 71, 72];
@@ -20,14 +22,23 @@ const INTERVALS = [
   { id: "M6", semitones: 9 },
   { id: "P8", semitones: 12 },
 ] as const;
+const CHORDS = [
+  { id: "major", semitones: [0, 4, 7] },
+  { id: "minor", semitones: [0, 3, 7] },
+  { id: "diminished", semitones: [0, 3, 6] },
+  { id: "augmented", semitones: [0, 4, 8] },
+] as const;
+const MELODY_LENGTH = 4;
+const MELODY_POOL = [60, 62, 64, 65, 67, 69, 71, 72];
 
-type Mode = "note" | "interval";
+type Mode = "note" | "interval" | "chord" | "melody";
 type Phase = "listening" | "correct" | "wrong" | "done";
 
 export default function EarPage() {
   const { t } = useTranslation();
   const format = useNoteFormat();
   const { mic } = useEngineState();
+  const midi = useMidi();
   const [mode, setMode] = useState<Mode>("note");
 
   // note mode
@@ -49,6 +60,27 @@ export default function EarPage() {
   const [intervalCorrect, setIntervalCorrect] = useState(0);
   const [intervalFeedback, setIntervalFeedback] = useState<string | null>(null);
   const intervalRef = useRef<string | null>(null);
+
+  // chord mode
+  const [chordId, setChordId] = useState<string | null>(null);
+  const [chordPhase, setChordPhase] = useState<Phase>("listening");
+  const [chordRound, setChordRound] = useState(1);
+  const [chordCorrect, setChordCorrect] = useState(0);
+  const [chordFeedback, setChordFeedback] = useState<string | null>(null);
+  const [capturing, setCapturing] = useState(false);
+  const chordRef = useRef<string | null>(null);
+  const chordPhaseRef = useRef<Phase>("listening");
+
+  // melody mode
+  const [melody, setMelody] = useState<number[]>([]);
+  const [melodyIndex, setMelodyIndex] = useState(0);
+  const [melodyPhase, setMelodyPhase] = useState<Phase>("listening");
+  const [melodyRound, setMelodyRound] = useState(1);
+  const [melodyCorrect, setMelodyCorrect] = useState(0);
+  const [melodyFeedback, setMelodyFeedback] = useState<string | null>(null);
+  const melodyRef = useRef<number[]>([]);
+  const melodyIndexRef = useRef(0);
+  const melodyPhaseRef = useRef<Phase>("listening");
 
   const later = useCallback((fn: () => void, ms: number) => {
     timers.current.push(setTimeout(fn, ms));
@@ -85,7 +117,7 @@ export default function EarPage() {
 
   const answer = useCallback(
     (midi: number) => {
-      if (phaseRef.current !== "listening" || targetRef.current === null) return;
+      if (mode !== "note" || phaseRef.current !== "listening" || targetRef.current === null) return;
       if (midi === targetRef.current) {
         phaseRef.current = "correct";
         setPhase("correct");
@@ -112,11 +144,8 @@ export default function EarPage() {
         }, 1200);
       }
     },
-    [format, later, newNoteRound, round, t],
+    [format, later, mode, newNoteRound, round, t],
   );
-
-  useNoteListener((event) => answer(event.midi));
-  useComputerKeyboard(mic !== "on", answer);
 
   useEffect(() => {
     if (phase === "done") {
@@ -181,6 +210,120 @@ export default function EarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intervalPhase]);
 
+  // ----------------------------------------------------------- chord mode
+  const newChordRound = useCallback(() => {
+    const choice = CHORDS[Math.floor(Math.random() * CHORDS.length)];
+    chordRef.current = choice.id;
+    chordPhaseRef.current = "listening";
+    setChordId(choice.id);
+    setChordPhase("listening");
+    setChordFeedback(null);
+    later(
+      () => getEngine().chordOn(choice.semitones.map((semitones) => 60 + semitones), 1.8),
+      400,
+    );
+  }, [later]);
+
+  const settleChord = useCallback(
+    (correct: boolean, target: string) => {
+      if (chordPhaseRef.current !== "listening") return;
+      chordPhaseRef.current = correct ? "correct" : "wrong";
+      setChordPhase(correct ? "correct" : "wrong");
+      if (correct) setChordCorrect((value) => value + 1);
+      setChordFeedback(
+        correct
+          ? t("ear.chordCorrect", { name: t(`ear.${target}`) })
+          : t("ear.chordWrong", { name: t(`ear.${target}`) }),
+      );
+      if (advanceTimer.current) clearTimeout(advanceTimer.current);
+      advanceTimer.current = setTimeout(() => {
+        if (chordRound >= TOTAL) {
+          chordPhaseRef.current = "done";
+          setChordPhase("done");
+        } else {
+          setChordRound((value) => value + 1);
+          newChordRound();
+        }
+      }, 1200);
+    },
+    [chordRound, newChordRound, t],
+  );
+
+  const answerChord = useCallback(
+    (id: string) => {
+      const target = chordRef.current;
+      if (!target) return;
+      settleChord(id === target, target);
+    },
+    [settleChord],
+  );
+
+  useMidiChord((held) => {
+    const targetId = chordRef.current;
+    if (mode !== "chord" || chordPhaseRef.current !== "listening" || !targetId) return;
+    const target = CHORDS.find((entry) => entry.id === targetId);
+    if (!target) return;
+    const targetClasses = target.semitones
+      .map((semitones) => semitones % 12)
+      .sort((a, b) => a - b);
+    const heldClasses = [...new Set(held.map((note) => ((note % 12) + 12) % 12))].sort(
+      (a, b) => a - b,
+    );
+    if (
+      heldClasses.length === targetClasses.length &&
+      heldClasses.every((pitchClass, index) => pitchClass === targetClasses[index])
+    ) {
+      settleChord(true, targetId);
+    }
+  });
+
+  useEffect(() => {
+    if (chordPhase === "done") {
+      recordSession("ear-chord", chordCorrect / TOTAL, { kind: "ear", notes: TOTAL });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chordPhase]);
+
+  const replayChord = useCallback(() => {
+    const id = chordRef.current;
+    if (!id) return;
+    const choice = CHORDS.find((entry) => entry.id === id);
+    if (!choice) return;
+    clearPlayback();
+    getEngine().chordOn(
+      choice.semitones.map((semitones) => 60 + semitones),
+      1.8,
+    );
+  }, [clearPlayback]);
+
+  const captureChord = useCallback(async () => {
+    const id = chordRef.current;
+    if (!id || capturing) return;
+    const choice = CHORDS.find((entry) => entry.id === id);
+    if (!choice) return;
+    setCapturing(true);
+    setChordFeedback(t("ear.listeningChord"));
+    try {
+      const result = await transcribeMicrophone(1500);
+      const targetClasses = choice.semitones
+        .map((semitones) => semitones % 12)
+        .sort((a, b) => a - b);
+      const heard = result.pitchClasses;
+      if (
+        heard.length === targetClasses.length &&
+        heard.every((pitchClass, index) => pitchClass === targetClasses[index])
+      ) {
+        settleChord(true, id);
+      } else {
+        setChordFeedback(t("ear.chordHeard"));
+      }
+    } catch {
+      setChordFeedback(t("ear.chordCaptureError"));
+    } finally {
+      setCapturing(false);
+    }
+  }, [capturing, settleChord, t]);
+
   const startNoteGame = () => {
     clearTimers();
     setRound(1);
@@ -197,13 +340,122 @@ export default function EarPage() {
     newIntervalRound();
   };
 
+  const startChordGame = () => {
+    clearTimers();
+    setChordRound(1);
+    setChordCorrect(0);
+    chordPhaseRef.current = "listening";
+    setChordPhase("listening");
+    newChordRound();
+  };
+
+  // ---------------------------------------------------------- melody mode
+  const playMelody = useCallback(
+    (sequence: number[]) => {
+      clearPlayback();
+      sequence.forEach((midi, index) => {
+        later(() => getEngine().noteOn(midi, 0.8), 350 + index * 520);
+      });
+    },
+    [clearPlayback, later],
+  );
+
+  const newMelodyRound = useCallback(() => {
+    const sequence = Array.from(
+      { length: MELODY_LENGTH },
+      () => MELODY_POOL[Math.floor(Math.random() * MELODY_POOL.length)],
+    );
+    melodyRef.current = sequence;
+    melodyIndexRef.current = 0;
+    melodyPhaseRef.current = "listening";
+    setMelody(sequence);
+    setMelodyIndex(0);
+    setMelodyPhase("listening");
+    setMelodyFeedback(null);
+    playMelody(sequence);
+  }, [playMelody]);
+
+  const answerMelody = useCallback(
+    (midi: number) => {
+      if (mode !== "melody" || melodyPhaseRef.current !== "listening") return;
+      const sequence = melodyRef.current;
+      const target = sequence[melodyIndexRef.current];
+      if (target === undefined) return;
+      if (midi !== target) {
+        setMelodyFeedback(t("ear.melodyWrong"));
+        return;
+      }
+      const next = melodyIndexRef.current + 1;
+      if (next < sequence.length) {
+        melodyIndexRef.current = next;
+        setMelodyIndex(next);
+        setMelodyFeedback(
+          t("ear.melodyStep", { current: next, total: sequence.length }),
+        );
+        return;
+      }
+      melodyPhaseRef.current = "correct";
+      setMelodyPhase("correct");
+      setMelodyCorrect((value) => value + 1);
+      setMelodyFeedback(t("ear.melodyCorrect"));
+      if (advanceTimer.current) clearTimeout(advanceTimer.current);
+      advanceTimer.current = setTimeout(() => {
+        if (melodyRound >= TOTAL) {
+          melodyPhaseRef.current = "done";
+          setMelodyPhase("done");
+        } else {
+          setMelodyRound((value) => value + 1);
+          newMelodyRound();
+        }
+      }, 1200);
+    },
+    [melodyRound, mode, newMelodyRound, t],
+  );
+
+  useEffect(() => {
+    if (melodyPhase === "done") {
+      recordSession("ear-melody", melodyCorrect / TOTAL, {
+        kind: "ear",
+        notes: MELODY_LENGTH * TOTAL,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [melodyPhase]);
+
+  const replayMelody = useCallback(() => {
+    playMelody(melodyRef.current);
+  }, [playMelody]);
+
+  const startMelodyGame = () => {
+    clearTimers();
+    setMelodyRound(1);
+    setMelodyCorrect(0);
+    melodyIndexRef.current = 0;
+    melodyPhaseRef.current = "listening";
+    setMelodyPhase("listening");
+    newMelodyRound();
+  };
+
+  useNoteListener((event) => {
+    if (mode === "melody") answerMelody(event.midi);
+    else answer(event.midi);
+  });
+  useComputerKeyboard(mic !== "on", (midi) => {
+    if (mode === "melody") answerMelody(midi);
+    else answer(midi);
+  });
+
   const switchMode = (next: Mode) => {
     clearTimers();
     setMode(next);
     if (next === "note") {
       if (phase !== "done") startNoteGame();
-    } else if (intervalPhase !== "done") {
-      startIntervalGame();
+    } else if (next === "interval") {
+      if (intervalPhase !== "done") startIntervalGame();
+    } else if (next === "chord") {
+      if (chordPhase !== "done") startChordGame();
+    } else if (melodyPhase !== "done") {
+      startMelodyGame();
     }
   };
 
@@ -223,7 +475,7 @@ export default function EarPage() {
       </header>
 
       <div className="flex flex-wrap gap-2">
-        {(["note", "interval"] as const).map((value) => (
+        {(["note", "interval", "chord", "melody"] as const).map((value) => (
           <button
             key={value}
             type="button"
@@ -235,7 +487,13 @@ export default function EarPage() {
                 : "border-line text-muted hover:border-line-strong hover:text-ivory"
             }`}
           >
-            {value === "note" ? t("ear.tabNote") : t("ear.tabInterval")}
+            {value === "note"
+              ? t("ear.tabNote")
+              : value === "interval"
+                ? t("ear.tabInterval")
+                : value === "chord"
+                  ? t("ear.tabChord")
+                  : t("ear.tabMelody")}
           </button>
         ))}
       </div>
@@ -322,7 +580,7 @@ export default function EarPage() {
             ) : null}
           </div>
         </div>
-      ) : (
+      ) : mode === "interval" ? (
         <div className="card p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-[11px] uppercase tracking-[0.16em] text-muted">
@@ -385,6 +643,161 @@ export default function EarPage() {
                 </button>
               );
             })}
+          </div>
+        </div>
+      ) : mode === "chord" ? (
+        <div className="card p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-[11px] uppercase tracking-[0.16em] text-muted">
+              {t("ear.round", { current: chordRound, total: TOTAL })}
+            </span>
+            <span className="font-mono text-xs text-muted">
+              {t("ear.score", { correct: chordCorrect, total: TOTAL })}
+            </span>
+          </div>
+
+          <div className="flex min-h-[150px] flex-col items-center justify-center gap-3">
+            <span className="display text-6xl text-line-strong">
+              {chordPhase === "correct" || chordPhase === "wrong"
+                ? t(`ear.${chordId}`)
+                : "?"}
+            </span>
+            <span className="text-xs text-muted">
+              {chordPhase === "done"
+                ? t("ear.score", { correct: chordCorrect, total: TOTAL })
+                : t("ear.chordPrompt")}
+            </span>
+          </div>
+
+          <div className="min-h-[40px] text-center" aria-live="polite">
+            {chordFeedback ? (
+              <p className={`text-sm ${chordPhase === "correct" ? "text-sage" : "text-rose"}`}>
+                {chordFeedback}
+              </p>
+            ) : midi.enabled ? (
+              <p className="text-xs text-sage">{t("ear.midiReady")}</p>
+            ) : (
+              <p className="text-xs text-muted">{t("ear.midiHint")}</p>
+            )}
+          </div>
+
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button type="button" className="btn btn-ghost px-3 py-1.5 text-xs" onClick={replayChord}>
+              {t("ear.hearChord")}
+            </button>
+            {mic === "on" ? (
+              <button
+                type="button"
+                className="btn btn-ghost px-3 py-1.5 text-xs"
+                onClick={() => void captureChord()}
+                disabled={capturing}
+              >
+                {capturing ? t("ear.listeningChord") : t("ear.captureChord")}
+              </button>
+            ) : (
+              <EnableMic compact />
+            )}
+            {chordPhase === "done" ? (
+              <button
+                type="button"
+                className="btn btn-primary px-3 py-1.5 text-xs"
+                onClick={startChordGame}
+              >
+                {t("ear.restart")}
+              </button>
+            ) : null}
+          </div>
+
+          <div className="mt-6 grid gap-2 sm:grid-cols-2">
+            {CHORDS.map((option) => {
+              const answered =
+                chordPhase === "correct" || chordPhase === "wrong" || chordPhase === "done";
+              const isAnswer = chordId === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  disabled={answered}
+                  onClick={() => answerChord(option.id)}
+                  className={`rounded-lg border px-4 py-2.5 text-left text-sm transition-colors ${
+                    answered && isAnswer
+                      ? "border-sage/60 bg-sage/5 text-sage"
+                      : "border-line text-muted hover:border-line-strong hover:text-ivory"
+                  }`}
+                >
+                  {t(`ear.${option.id}`)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="card p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[11px] uppercase tracking-[0.16em] text-muted">
+                {t("ear.round", { current: melodyRound, total: TOTAL })}
+              </span>
+              <span className="font-mono text-xs text-muted">
+                {t("ear.score", { correct: melodyCorrect, total: TOTAL })}
+              </span>
+            </div>
+
+            <div className="flex min-h-[150px] flex-col items-center justify-center gap-3">
+              <span className="display text-4xl text-line-strong sm:text-5xl">
+                {melodyPhase === "correct" || melodyPhase === "done"
+                  ? melody.map((midi) => formatNote(midi, format)).join(" · ")
+                  : melody.map((_, index) => (index < melodyIndex ? "●" : "○")).join(" ")}
+              </span>
+              <span className="text-xs text-muted">
+                {melodyPhase === "done"
+                  ? t("ear.score", { correct: melodyCorrect, total: TOTAL })
+                  : t("ear.melodyPrompt")}
+              </span>
+            </div>
+
+            <div className="min-h-[40px] text-center" aria-live="polite">
+              {melodyFeedback ? (
+                <p className={`text-sm ${melodyPhase === "correct" ? "text-sage" : "text-rose"}`}>
+                  {melodyFeedback}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <button type="button" className="btn btn-ghost px-3 py-1.5 text-xs" onClick={replayMelody}>
+                {t("ear.hearMelody")}
+              </button>
+              {melodyPhase === "done" ? (
+                <button
+                  type="button"
+                  className="btn btn-primary px-3 py-1.5 text-xs"
+                  onClick={startMelodyGame}
+                >
+                  {t("ear.restart")}
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="card p-4 sm:p-5">
+            <Keyboard
+              low={57}
+              high={74}
+              labels="c"
+              keyHints={mic !== "on"}
+              keyWidth={64}
+              onKey={answerMelody}
+            />
+          </div>
+
+          <div className="card p-5">
+            <MicMeter />
+            {mic !== "on" ? (
+              <div className="mt-4">
+                <EnableMic compact />
+              </div>
+            ) : null}
           </div>
         </div>
       )}

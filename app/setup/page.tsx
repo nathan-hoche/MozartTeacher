@@ -7,6 +7,7 @@ import { EnableMic, MicMeter } from "@/components/Mic";
 import { Keyboard } from "@/components/Keyboard";
 import { getEngine } from "@/lib/engine";
 import { useEngineState, useNoteListener } from "@/lib/hooks";
+import { enableMidi, useMidi } from "@/lib/midi";
 import { micErrorText } from "@/lib/i18n/errors";
 import { formatNote, formatRange } from "@/lib/notes";
 import { useNoteFormat } from "@/components/NoteFormatProvider";
@@ -18,6 +19,7 @@ export default function SetupPage() {
   const middleC = formatNote(60, format);
   const reliableRange = formatRange(60, 84, format);
   const [heard, setHeard] = useState<number | null>(null);
+  const midi = useMidi();
 
   useNoteListener((event) => setHeard(event.midi));
 
@@ -110,6 +112,54 @@ export default function SetupPage() {
             keyWidth={70}
           />
         </div>
+      </section>
+
+      <section className="card p-6 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="display text-2xl text-ivory">{t("setup.midiTitle")}</h2>
+            <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted">
+              {t("setup.midiText")}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost px-3 py-1.5 text-xs"
+            onClick={() => void enableMidi()}
+            disabled={midi.enabled}
+          >
+            {midi.enabled ? t("setup.midiOn") : t("setup.midiEnable")}
+          </button>
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="rounded-xl border border-line bg-ink-2 p-4">
+            <span className="text-[11px] uppercase tracking-[0.14em] text-muted">
+              {t("setup.midiDevices")}
+            </span>
+            <p className="mt-2 text-sm text-ivory">
+              {midi.inputs.length > 0 ? midi.inputs.join(" · ") : t("setup.midiNone")}
+            </p>
+          </div>
+          <div className="rounded-xl border border-line bg-ink-2 p-4">
+            <span className="text-[11px] uppercase tracking-[0.14em] text-muted">
+              {t("setup.midiHeld")}
+            </span>
+            <p className="mt-2 font-mono text-sm text-ivory">
+              {midi.held.length > 0
+                ? midi.held.map((note) => formatNote(note, format)).join(" · ")
+                : "—"}
+            </p>
+          </div>
+        </div>
+        {midi.error ? (
+          <p className="mt-3 text-xs text-rose">
+            {midi.error === "unsupported"
+              ? t("setup.midiUnsupported")
+              : midi.error === "denied"
+                ? t("setup.midiDenied")
+                : t("setup.midiError")}
+          </p>
+        ) : null}
       </section>
 
       <section className="grid gap-4 sm:grid-cols-2">

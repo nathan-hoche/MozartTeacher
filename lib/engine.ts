@@ -18,6 +18,8 @@ export type PitchFrame = {
 
 export type NoteEvent = PitchFrame & {
   name: string;
+  /** Where the note came from: the microphone or a MIDI device. */
+  source?: "mic" | "midi";
 };
 
 export type EngineState = {
@@ -190,6 +192,13 @@ class Engine {
     this.trigger(midi, duration, velocity, Tone.now() + 0.01);
   }
 
+  /** Play several notes together, for chord and harmony training. */
+  chordOn(midis: number[], duration = 1.8, velocity = 0.7) {
+    void this.unlock();
+    const when = Tone.now() + 0.01;
+    midis.forEach((midi) => this.trigger(midi, duration, velocity, when));
+  }
+
   /**
    * Play a whole piece as a demonstration and return its length in seconds.
    *
@@ -202,7 +211,7 @@ class Engine {
    * `stopSequence` cancel the notes that have not sounded yet.
    */
   async playSequence(
-    tracks: { midi: number; beats: number }[][],
+    tracks: { midi: number; beats: number; midis?: number[] }[][],
     bpm: number,
     isCancelled?: () => boolean,
   ): Promise<number> {
@@ -219,10 +228,11 @@ class Engine {
     for (const track of tracks) {
       let offset = 0;
       for (const entry of track) {
-        events.push({
-          time: offset,
-          midi: entry.midi,
-          duration: Math.max(0.12, entry.beats * secondsPerBeat * 0.95),
+        const duration = Math.max(0.12, entry.beats * secondsPerBeat * 0.95);
+        const midis = entry.midis && entry.midis.length > 0 ? entry.midis : [entry.midi];
+        // Chord tones share one onset; each becomes its own scheduled event.
+        midis.forEach((midi) => {
+          events.push({ time: offset, midi, duration });
         });
         offset += entry.beats * secondsPerBeat;
       }
@@ -363,6 +373,40 @@ class Engine {
     }
   }
 
+  /**
+   * Capture a short microphone clip and decode it for polyphonic analysis.
+   * MediaRecorder is used instead of a ScriptProcessor so the existing live
+   * pitch loop is not disturbed.
+   */
+  async recordClip(durationMs = 1400): Promise<AudioBuffer> {
+    await this.unlock();
+    if (!this.stream) throw new Error("Start the microphone first.");
+    if (typeof MediaRecorder === "undefined") {
+      throw new Error("This browser cannot record audio.");
+    }
+    const raw = Tone.getContext().rawContext as AudioContext;
+    const recorder = new MediaRecorder(this.stream);
+    const chunks: Blob[] = [];
+    return new Promise<AudioBuffer>((resolve, reject) => {
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunks.push(event.data);
+      };
+      recorder.onerror = () => reject(new Error("Could not record the clip."));
+      recorder.onstop = async () => {
+        try {
+          const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+          const data = await blob.arrayBuffer();
+          const buffer = await raw.decodeAudioData(data.slice(0));
+          resolve(buffer);
+        } catch (error) {
+          reject(error);
+        }
+      };
+      recorder.start();
+      window.setTimeout(() => recorder.stop(), durationMs);
+    });
+  }
+
   stopMic() {
     cancelAnimationFrame(this.raf);
     this.stream?.getTracks().forEach((track) => track.stop());
@@ -454,6 +498,7 @@ class Engine {
         ...frame,
         midi: this.candidateMidi,
         name: midiToName(this.candidateMidi),
+        source: "mic",
       };
       this.noteSubs.forEach((cb) => cb(event));
       this.held.add(this.candidateMidi);

@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
-import { LESSONS } from "@/lib/curriculum";
+import {
+  LESSON_CATEGORY_KEY,
+  LESSON_LEVELS,
+  LESSONS,
+  type LessonCategory,
+} from "@/lib/curriculum";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
 import { useProgress } from "@/lib/progress";
@@ -22,13 +27,19 @@ export function Check({ className = "" }: { className?: string }) {
   );
 }
 
-const LEVELS = [1, 2, 3] as const;
-
-export function PathList({ showHeader = true }: { showHeader?: boolean }) {
+export function PathList({
+  showHeader = true,
+  category = "all",
+}: {
+  showHeader?: boolean;
+  category?: LessonCategory | "all";
+}) {
   const progress = useProgress();
   const { t } = useTranslation();
   const locale = useLocale();
   const completed = LESSONS.filter((lesson) => progress.lessons[lesson.slug]?.completed).length;
+  const visible =
+    category === "all" ? LESSONS : LESSONS.filter((lesson) => lesson.category === category);
 
   return (
     <section>
@@ -45,19 +56,14 @@ export function PathList({ showHeader = true }: { showHeader?: boolean }) {
       ) : null}
 
       <div className="space-y-10">
-        {LEVELS.map((level) => {
-          const lessons = LESSONS.filter((lesson) => lesson.level === level);
-          const levelName =
-            level === 1
-              ? t("path.levelFoundation")
-              : level === 2
-                ? t("path.levelReading")
-                : t("path.levelPlaying");
+        {LESSON_LEVELS.map((level) => {
+          const lessons = visible.filter((lesson) => lesson.level === level);
+          if (lessons.length === 0) return null;
           return (
             <div key={level}>
               <div className="mb-2 flex items-center gap-3 px-1">
                 <span className="text-[11px] uppercase tracking-[0.18em] text-brass">
-                  {levelName}
+                  {t(`path.levelName${level}`)}
                 </span>
                 <span className="h-px flex-1 bg-line" />
                 <span className="text-[11px] text-muted">{t(`path.levelTitle${level}`)}</span>
@@ -87,6 +93,9 @@ export function PathList({ showHeader = true }: { showHeader?: boolean }) {
                           {pick(lesson.summary, locale)}
                         </p>
                       </div>
+                      <span className="hidden shrink-0 rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-muted sm:block">
+                        {t(`path.${LESSON_CATEGORY_KEY[lesson.category]}`)}
+                      </span>
                       {best > 0 ? (
                         <span className="hidden shrink-0 font-mono text-[11px] text-muted sm:block">
                           {t("path.best", { percent: Math.round(best * 100) })}

@@ -19,14 +19,24 @@ function isNoteArray(value: unknown): value is { midi: number; beats: number }[]
   return (
     Array.isArray(value) &&
     value.length > 0 &&
-    value.every(
-      (note) =>
-        note &&
-        typeof note === "object" &&
-        Number.isFinite((note as { midi?: number }).midi) &&
-        Number.isFinite((note as { beats?: number }).beats) &&
-        ((note as { beats: number }).beats > 0),
-    )
+    value.every((note) => {
+      if (
+        !note ||
+        typeof note !== "object" ||
+        !Number.isFinite((note as { midi?: number }).midi) ||
+        !Number.isFinite((note as { beats?: number }).beats) ||
+        (note as { beats: number }).beats <= 0
+      ) {
+        return false;
+      }
+      const midis = (note as { midis?: unknown }).midis;
+      return (
+        midis === undefined ||
+        (Array.isArray(midis) &&
+          midis.length > 0 &&
+          midis.every((midi) => Number.isFinite(midi)))
+      );
+    })
   );
 }
 
@@ -41,7 +51,10 @@ export function isValidCustomPiece(value: unknown): value is Piece {
     isLocalized(piece.hint) &&
     isNoteArray(piece.notes) &&
     (piece.left === undefined || isNoteArray(piece.left)) &&
-    (piece.level === 1 || piece.level === 2 || piece.level === 3) &&
+    typeof piece.level === "number" &&
+    Number.isInteger(piece.level) &&
+    piece.level >= 1 &&
+    piece.level <= 6 &&
     typeof piece.bpm === "number" &&
     Number.isFinite(piece.bpm) &&
     (piece.category === undefined || CATEGORIES.includes(piece.category))

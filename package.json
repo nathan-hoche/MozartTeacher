@@ -11,6 +11,7 @@
     "check:library": "tsx scripts/check-library.ts"
   },
   "dependencies": {
+    "@spotify/basic-pitch": "^1.0.1",
     "i18next": "^27.2.10",
     "next": "16.4.6",
     "pitchy": "^4.1.0",

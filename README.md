@@ -6,11 +6,20 @@ Your piano talks to the app through the laptop microphone: you play a note, the 
 
 ## What's here
 
-- **8-lesson path** — finding C → the musical alphabet → the staff → reading treble clef → rhythm → bass clef → two hands → a first piece.
+- **32-lesson path in six levels** — Foundation → Reading → Playing → Intermediate → Advanced → Expert. Every lesson is tagged with one of eight classes (foundation, reading, rhythm, technique, theory, ear, repertoire, performance), and `/learn` groups by level and filters by class. The path covers rests/dots/ties, time signatures, repeats and navigation, ledger lines, dynamics and articulation, G/F/D scales, minor scales, arpeggios, chord reading, sight-reading method, improvisation and composition. The progression and its sources are documented in [`docs/piano-curriculum.md`](docs/piano-curriculum.md).
+- **Real notation symbols** — the staff renderer draws key/time signatures, rests, ties, slurs, dynamics, articulations, repeat barlines, internal barlines, stacked chords, tuplets, ornaments, fingerings, text marks, sustain pedal, coda and segno. The matching lessons use them instead of describing them only in text.
+- **Timing and repeats** — the piece player has a timed mode that reports early/late/on-time notes, and pieces can declare written repeat sections.
+- **MIDI input** — connect a MIDI keyboard in `/setup` for polyphonic input. Single-note drills accept MIDI notes, the setup page shows held notes, ear training grades chords and melodic dictation, and the chord etude grades all three chord tones through MIDI.
+- **Polyphonic microphone capture** — Basic Pitch runs locally on a short microphone clip for chord practice in ear training and chord targets in the piece player. It is optional, loaded only when used, and the single-note path stays on real-time pitchy.
+- **Adaptive plan and mastery** — the home page builds a rotating daily plan from your lessons, weak pieces, drills and ear training, and shows mastery by class strand.
+- **Recording** — every piece page has a local recorder: record a run-through, play it back, download it. Nothing is uploaded.
+- **Songbook levels 4–6** — three new public-domain excerpts (Minuet in G, Canon in D, Turkish March) plus level filters and dots up to 6.
+- **Curated course repertoire** — 20 new level 1–3 etudes, each with a short practice plan. The graded course is now 37 pieces.
+- **Separated practice areas** — Course, Library, Drills, Sight-reading and My pieces. Drills contain 120 generated studies in all twelve keys; sight-reading has 12 short graded shapes.
 - **Sight-reading drill** (`/reading`) — a note appears on a staff; you play it. Tracks accuracy and reaction time per note and re-weights weak notes into the next round.
-- **Songbook** (`/play`) — 36 pieces in two collections: the 13-piece graded course and a 23-piece public-domain library. Tabs for course/library/your own pieces, search, level and category filters, sorting, per-song records, a practice-tempo slider, note-range section practice, and three progress-aware suggestions ("continue", "needs work", "next up").
-- **Left hand** — pieces with a bass part get a hand switch (right/left) and a "hear both hands" demo. Detection is monophonic, so hands are practised one at a time.
-- **Custom songs** — drop an ABC, MusicXML or MIDI file (or paste one) on `/play`; the app extracts a single melody, shows a preview, and lets you edit the title, composer and tempo before saving. The older `C4:1 D4:1 E4:2` text format is still there for typing a melody by hand. Everything is stored in `localStorage`, with JSON export/import for backups.
+- **Songbook** (`/play`) — 60 pieces and 132 generated drills/reading shapes: the 37-piece graded course (levels 1–6), a 23-piece public-domain library, 120 drills, 12 sight-reading examples, and your own pieces. Search, level/category filters, sorting, per-item records, a practice-tempo slider, note-range section practice, and three progress-aware suggestions ("continue", "needs work", "next up").
+- **Left hand** — pieces with a bass part get right/left/both hands, a both-hands demo, and two-staff score display. MIDI compares simultaneous onsets across both hands; the microphone still hears one note at a time.
+- **Custom songs** — drop an ABC, MusicXML or MIDI file (or paste one) on `/play`. MusicXML preserves chords and a second staff as a simplified left hand; ABC and MIDI are reduced to one melody. The preview lets you edit title, composer and tempo before saving. The older `C4:1 D4:1 E4:2` text format is still available for typing by hand. Everything is stored in `localStorage`, with JSON export/import for backups.
 - **Public-domain library** — traditional tunes and classical themes, transcribed as readable ABC and bundled with the app. Sources and licences are listed on `/play/credits`.
 - **Rhythm trainer** (`/rhythm`) — metronome, mic onset detection (or space bar), early/late scoring per beat.
 - **Ear training** (`/ear`) — play back a note, or name an interval.
@@ -43,7 +52,7 @@ First load fetches a recorded grand piano (Salamander samples from `tonejs.githu
 
 ### Why not an ML transcription model?
 
-Spotify's Basic Pitch is the natural upgrade for chords, but it needs a window of audio (~1 s) per inference — too slow for call-and-response drills. `pitchy` is real-time and very accurate for single notes, which is what the first year of piano is. Basic Pitch is the planned path for polyphonic/chord practice.
+`pitchy` handles single notes in real time. Basic Pitch is now bundled for the cases where polyphony matters — a short microphone clip of a chord — but it needs ~1 s per inference, so it is deliberately not on the fast call-and-response path.
 
 ## Architecture
 
@@ -53,8 +62,8 @@ lib/
                    and the frame→note-onset tracker
   music.ts         note math: midi ↔ name ↔ frequency ↔ VexFlow key, keyboard geometry
   notes.ts         note-name formats (letters / solfège / numbers)
-  import/          monophonic importers: ABC, MusicXML, MIDI and the plain note list,
-                   plus normalisation and a level heuristic
+  import/          importers: ABC, MusicXML (chords + second staff as left hand),
+                   MIDI and the plain note list, plus normalisation and a level heuristic
   library/         ABC sources for the bundled public-domain tunes (catalog.ts)
                    and the parsed Piece list with licence metadata (index.ts)
   pieces.ts        course + library lookup, hrefs and prev/next navigation
@@ -62,10 +71,12 @@ lib/
   practice-prefs.ts   remembers the practice tempo per piece
   custom-pieces.ts localStorage songbook: import, validate, delete, JSON backup
   curriculum.ts    lesson + piece content, bilingual (Localized = { fr, en });
-                   pieces carry level, category, tempo, meter and note durations
+                   lessons carry a six-point level and an eight-value class
+                   category; pieces carry level, category, tempo, meter and durations
   progress.ts      localStorage store (useSyncExternalStore): per-note stats,
                    sessions log, adaptive note picking
   hooks.ts         useEngineState / useLivePitch / useNoteListener / useComputerKeyboard
+  midi.ts          Web MIDI access, held-note tracking and chord listeners
   i18n/
     config.ts      locales, cookie name, Localized type, pick()
     messages/      UI catalogs (fr is the source of truth, en is type-checked)
@@ -74,7 +85,8 @@ lib/
     format.ts      localized sentences (e.g. interval feedback)
 components/
   Keyboard.tsx     SVG piano, clickable, shows live notes and computer-key hints
-  Staff.tsx        VexFlow staff rendering (responsive, systems, highlights, labels)
+  Staff.tsx        VexFlow staff rendering: clefs, key/time signatures, notes,
+                   rests, ties, slurs, dynamics, articulations, repeat barlines
   ReadingDrill.tsx the drill state machine
   PlayAlong.tsx    wait/tempo player, practice tempo, section looping
   ImportPiece.tsx  file drop, paste, preview, manual entry
@@ -94,9 +106,9 @@ and the licence of each tune travels with the data. To add music, write ABC in
 `npm run check:library`.
 
 Importers accept ABC (`.abc`), MusicXML (`.xml`/`.musicxml`) and MIDI
-(`.mid`/`.midi`). Because the microphone grades one note at a time, every importer
-reduces its input to a single melodic line: chords keep the highest note, rests
-are merged into the previous note's hold, and repeat signs are played once.
+(`.mid`/`.midi`). MusicXML preserves chords and a second staff/part as a
+simplified left hand; ABC and MIDI are reduced to one melodic line. Rests and
+gaps are skipped rather than rendered, and repeat signs are played once.
 Zipped `.mxl` files are not supported. Copyrighted music is never bundled; the
 local importer is the escape hatch for personal use, and nothing leaves the
 browser.
@@ -133,20 +145,20 @@ list every missing key), and add the strings to `curriculum.ts`.
 
 ## Known limits
 
-- **Monophonic.** One note at a time; chords are rejected as ambiguous. Fast passagework is fine, simultaneous notes are not.
-- **Hands are practised separately.** The mic hears one note at a time, so two-hand pieces expose a hand switch plus a both-hands demo; they are not graded together.
-- **Tempo mode grades pitch in a window, not micro-timing.** Rhythm is scored separately in `/rhythm`.
+- **Microphone polyphony is clip-based.** Single-note feedback stays real-time through pitchy; chords through the microphone use Basic Pitch on a ~1.5 s clip. MIDI remains the low-latency path for chords and hands-together onsets.
+- **Hands are practised separately.** Two-hand pieces expose a hand switch plus a both-hands demo; they are not graded together, even with MIDI.
+- **Timing is reported, not deeply graded.** Tempo mode reports average absolute error and early/late counts; it does not yet model expressive timing or rubato.
+- **Advanced repertoire is still small.** Levels 4–6 have three public-domain excerpts plus one original chord etude.
 - **No copyrighted songs.** Disney/pop melodies are protected and never bundled. The local importer is for personal use only; imported music stays in `localStorage` and is never uploaded.
-- **Imports are monophonic.** ABC/MusicXML/MIDI files are reduced to one melody line: chords keep the highest note, rests are merged into the previous note's hold, and repeats are played once. `.mxl` archives are not supported.
+- **Imports are not full engraving.** MusicXML keeps chords and splits two staves into right/left hands, but rests and gaps are skipped, multiple voices inside one staff are folded into chords, repeats are played once, and `.mxl` archives are not supported. ABC and MIDI remain monophonic.
 - **Section practice repeats.** Selecting a note range loops it in both wait and tempo modes; press **Terminer** / **Finish** to end the run and record it.
-- **No rhythm scoring yet.** The metronome teaches pulse, but notes are not graded on timing.
 - Very low notes (below ~C3) are less reliable on a laptop mic — the fundamental gets weak.
 - The app's own piano sound can be picked up by the mic; use headphones for reference tones.
 
 ## Next
 
-1. Rhythm drill: onset detection + beat grid, graded attacks.
-2. Left-hand parts and hands-together arrangements, then Basic Pitch/MIDI for chords.
-3. Timed play-along (the piece moves on without waiting) and bar lines in the score.
-4. Ear training (intervals, chord quality) and spaced repetition across sessions.
-5. Grow the public-domain library from more ABC sources, validated by `npm run check:library`.
+1. Spread the adaptive plan across weeks and add true spaced-repetition scheduling.
+2. Expressive timing: rubato, note lengths, dynamics and articulation rather than a single offset.
+3. Full multi-voice score layout: first/second endings, beaming, clef changes, 8va spans.
+4. Grow the advanced public-domain repertoire beyond the current three excerpts.
+5. Optional teacher review of recordings and a mock-exam mode.

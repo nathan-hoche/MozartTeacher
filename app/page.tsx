@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Keyboard } from "@/components/Keyboard";
 import { EnableMic, MicMeter } from "@/components/Mic";
 import { PathList } from "@/components/PathList";
+import { PracticePlan } from "@/components/PracticePlan";
 import { PracticeLog } from "@/components/PracticeLog";
 import { useNoteFormat } from "@/components/NoteFormatProvider";
 import { COMPUTER_KEYS, COMPUTER_WHITE_KEYS } from "@/lib/computer-keys";
@@ -51,7 +52,7 @@ export default function Home() {
             <span className="italic text-brass">{t("home.hero3")}</span>
           </h1>
           <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-muted">
-            {t("home.intro")}
+            {t("home.intro", { total: LESSONS.length })}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link href={`/learn/${nextLesson.slug}`} className="btn btn-primary">
@@ -121,6 +122,8 @@ export default function Home() {
       </section>
 
       <PathList />
+
+      <PracticePlan />
 
       {/* ----------------------------------------------------------- tools */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

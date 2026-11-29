@@ -71,9 +71,9 @@ export function nameToMidi(name: string): number | null {
   return (octave + 1) * 12 + base + offset;
 }
 
-/** VexFlow key string, e.g. 61 -> "c#/4" */
-export function midiToVexKey(midi: number): string {
-  const name = PITCH_CLASSES[pitchClass(midi)];
+/** VexFlow key string, e.g. 61 -> "c#/4"; pass flats for keys spelled with flats. */
+export function midiToVexKey(midi: number, flats = false): string {
+  const name = (flats ? PITCH_CLASSES_FLAT : PITCH_CLASSES)[pitchClass(midi)];
   return `${name[0].toLowerCase()}${name.slice(1)}/${octaveOf(midi)}`;
 }
 

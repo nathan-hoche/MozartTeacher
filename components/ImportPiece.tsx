@@ -147,6 +147,7 @@ export function ImportPiece({
       level: score.level,
       bpm: Number.isFinite(bpm) ? Math.min(200, Math.max(40, bpm)) : 100,
       notes: score.notes,
+      left: score.left,
       meter: score.meter,
       hint: { fr: t("importPiece.hint"), en: t("importPiece.hint") },
       collection: "custom",

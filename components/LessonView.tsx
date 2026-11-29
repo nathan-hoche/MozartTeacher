@@ -9,7 +9,13 @@ import { Metronome } from "@/components/Metronome";
 import { PlayAlong } from "@/components/PlayAlong";
 import { ReadingDrill } from "@/components/ReadingDrill";
 import { Check } from "@/components/PathList";
-import { LESSONS, pieceBySlug, type Block, type Lesson } from "@/lib/curriculum";
+import {
+  LESSON_CATEGORY_KEY,
+  LESSONS,
+  pieceBySlug,
+  type Block,
+  type Lesson,
+} from "@/lib/curriculum";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
 import { markLessonComplete, useProgress } from "@/lib/progress";
@@ -87,6 +93,10 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
           <span className="text-[11px] text-muted">{t("common.level", { level: lesson.level })}</span>
           <span className="text-line-strong">·</span>
           <span className="text-[11px] text-muted">
+            {t(`path.${LESSON_CATEGORY_KEY[lesson.category]}`)}
+          </span>
+          <span className="text-line-strong">·</span>
+          <span className="text-[11px] text-muted">
             {t("common.minutes", { count: lesson.minutes })}
           </span>
           {done ? (
@@ -132,6 +142,23 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                     notes={block.notes}
                     clef={block.clef}
                     names={block.names?.map((name) => formatName(name, format))}
+                    durations={block.durations}
+                    chords={block.chords}
+                    keySignature={block.keySignature}
+                    timeSignature={block.timeSignature}
+                    rests={block.rests}
+                    ties={block.ties}
+                    slurs={block.slurs}
+                    dynamics={block.dynamics}
+                    articulations={block.articulations}
+                    ornaments={block.ornaments}
+                    fingerings={block.fingerings}
+                    texts={block.texts}
+                    tuplets={block.tuplets}
+                    pedal={block.pedal}
+                    coda={block.coda}
+                    segno={block.segno}
+                    repeat={block.repeat}
                     caption={block.caption ? pick(block.caption, locale) : undefined}
                   />
                 </div>

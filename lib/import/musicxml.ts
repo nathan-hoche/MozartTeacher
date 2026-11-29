@@ -31,6 +31,9 @@ type RawNote = {
   onset: number;
   midi: number;
   beats: number;
+  staff: number;
+  part: number;
+  voice: string;
   tieStart: boolean;
   tieStop: boolean;
 };
@@ -77,10 +80,59 @@ function pitchOf(body: string): number | null {
   return (octave + 1) * 12 + base + (Number.isFinite(alter) ? alter : 0);
 }
 
+function clefsFromAttributes(body: string, clefs: Map<number, "treble" | "bass">) {
+  const clefBlocks = [...body.matchAll(/<clef\b([^>]*)>([\s\S]*?)<\/clef>/g)];
+  for (const [, attrs, inner] of clefBlocks) {
+    const numberMatch = /number="(\d+)"/.exec(attrs);
+    const staff = numberMatch ? Number(numberMatch[1]) : 1;
+    const sign = textOf(inner, "sign").toUpperCase();
+    if (sign === "F") clefs.set(staff, "bass");
+    else if (sign === "G") clefs.set(staff, "treble");
+  }
+}
+
+function groupToNotes(events: RawNote[]): ImportedNote[] {
+  events.sort((a, b) => a.onset - b.onset || b.midi - a.midi);
+  const groups: { onset: number; notes: RawNote[] }[] = [];
+  for (const event of events) {
+    const previous = groups[groups.length - 1];
+    if (previous && Math.abs(previous.onset - event.onset) < 0.001) {
+      previous.notes.push(event);
+    } else {
+      groups.push({ onset: event.onset, notes: [event] });
+    }
+  }
+
+  const notes: ImportedNote[] = [];
+  for (let index = 0; index < groups.length; index++) {
+    const group = groups[index];
+    const nextOnset = groups[index + 1]?.onset ?? group.onset + Math.max(...group.notes.map((n) => n.beats));
+    const rawBeats = Math.max(...group.notes.map((n) => n.beats));
+    let beats = Math.min(rawBeats, nextOnset - group.onset);
+    if (!Number.isFinite(beats) || beats <= 0) beats = rawBeats;
+
+    const midis = [...new Set(group.notes.map((note) => Math.round(note.midi)))].sort(
+      (a, b) => a - b,
+    );
+    const previous = notes[notes.length - 1];
+    const tied = group.notes.some((note) => note.tieStop);
+    if (previous && midis.length === 1 && previous.midi === midis[0] && tied) {
+      previous.beats += beats;
+      continue;
+    }
+    notes.push({
+      midi: midis[midis.length - 1],
+      beats,
+      ...(midis.length > 1 ? { midis } : {}),
+    });
+  }
+  return notes;
+}
+
 /**
- * Parse a MusicXML score into one monophonic melody.
- * All parts are read and, where several notes start together, the highest is
- * kept. That is the usual right-hand melody in a piano score.
+ * Parse a MusicXML score into a right-hand line and an optional left-hand line.
+ * Chords are preserved as `midis`; simultaneous voices in one staff are folded
+ * into chords. This is a two-hand model, not a full engraving parser.
  */
 export function parseMusicXml(source: string): ParseResult {
   const xml = source.replace(/^\uFEFF/, "");
@@ -105,11 +157,11 @@ export function parseMusicXml(source: string): ParseResult {
   const parts = partMatches.length > 0 ? partMatches.map((match) => match[1]) : [xml];
 
   const events: RawNote[] = [];
+  const clefs = new Map<number, "treble" | "bass">();
   let meter: ImportMeter = [4, 4];
-  let clef: "treble" | "bass" = "treble";
-  let polyphonic = false;
+  let sawRest = false;
 
-  for (const part of parts) {
+  parts.forEach((part, partIndex) => {
     let divisions = 1;
     let measureStart = 0;
     const measures = [...part.matchAll(/<measure\b[^>]*>([\s\S]*?)<\/measure>/g)];
@@ -117,7 +169,7 @@ export function parseMusicXml(source: string): ParseResult {
     for (const measureMatch of measures) {
       const measure = measureMatch[1];
       let cursor = measureStart;
-      let lastOnset = measureStart;
+      const lastOnset = new Map<string, number>();
 
       const tokens = [
         ...measure.matchAll(/<(note|backup|forward|attributes)\b[^>]*>([\s\S]*?)<\/\1>/g),
@@ -133,9 +185,7 @@ export function parseMusicXml(source: string): ParseResult {
           const beats = Number(textOf(body, "beats").split("+")[0]);
           const beatType = Number(textOf(body, "beat-type"));
           if (beats > 0 && beatType > 0) meter = [beats, beatType];
-          const sign = textOf(body, "sign").toUpperCase();
-          if (sign === "F") clef = "bass";
-          else if (sign === "G") clef = "treble";
+          clefsFromAttributes(body, clefs);
           continue;
         }
 
@@ -147,6 +197,9 @@ export function parseMusicXml(source: string): ParseResult {
           continue;
         }
 
+        const staffText = textOf(body, "staff");
+        const staff = staffText ? Number(staffText) : 1;
+        const voice = textOf(body, "voice") || "1";
         const isGrace = /<grace\b/.test(body);
         const isChord = /<chord\s*\/>/.test(body);
         const isRest = /<rest\b/.test(body);
@@ -155,13 +208,15 @@ export function parseMusicXml(source: string): ParseResult {
           Number.isFinite(rawDuration) && rawDuration > 0
             ? rawDuration / divisions
             : durationFromType(body);
-        const onset = isChord ? lastOnset : cursor;
+        const voiceKey = `${staff}:${voice}`;
+        const onset = isChord ? (lastOnset.get(voiceKey) ?? cursor) : cursor;
 
         if (isGrace) continue;
 
         if (isRest) {
+          sawRest = true;
           if (!isChord) cursor += beats;
-          lastOnset = onset;
+          lastOnset.set(voiceKey, onset);
           continue;
         }
 
@@ -174,61 +229,49 @@ export function parseMusicXml(source: string): ParseResult {
           /<tie\b[^>]*type="stop"/.test(body) ||
           /<tied\b[^>]*type="stop"/.test(body);
 
-        events.push({ onset, midi, beats, tieStart, tieStop });
+        events.push({ onset, midi, beats, staff, part: partIndex, voice, tieStart, tieStop });
         if (!isChord) cursor += beats;
-        lastOnset = onset;
+        lastOnset.set(voiceKey, onset);
       }
 
       measureStart = Math.max(cursor, measureStart);
     }
-  }
+  });
 
   if (events.length === 0) {
     return { ok: false, error: "No notes were found in this MusicXML score." };
   }
 
-  events.sort((a, b) => a.onset - b.onset || b.midi - a.midi);
+  const hasSecondStaff = events.some((event) => event.staff >= 2);
+  let rightEvents = events;
+  let leftEvents: RawNote[] = [];
 
-  const groups: { onset: number; note: RawNote }[] = [];
-  for (const event of events) {
-    const previous = groups[groups.length - 1];
-    if (previous && Math.abs(previous.onset - event.onset) < 0.001) {
-      polyphonic = true;
-      if (event.midi > previous.note.midi) previous.note = event;
-    } else {
-      groups.push({ onset: event.onset, note: event });
-    }
+  if (hasSecondStaff) {
+    rightEvents = events.filter((event) => event.staff < 2);
+    leftEvents = events.filter((event) => event.staff >= 2);
+  } else if (parts.length > 1) {
+    rightEvents = events.filter((event) => event.part === 0);
+    leftEvents = events.filter((event) => event.part > 0);
   }
 
-  const notes: ImportedNote[] = [];
-  for (let index = 0; index < groups.length; index++) {
-    const current = groups[index].note;
-    const nextOnset = groups[index + 1]?.onset ?? current.onset + current.beats;
-    let beats = Math.min(current.beats, nextOnset - current.onset);
-    if (!Number.isFinite(beats) || beats <= 0) beats = current.beats;
+  const rightClef = clefs.get(1) ?? "treble";
+  const notes = groupToNotes(rightEvents);
+  const left = leftEvents.length > 0 ? groupToNotes(leftEvents) : undefined;
 
-    const previous = notes[notes.length - 1];
-    if (
-      previous &&
-      previous.midi === Math.round(current.midi) &&
-      (current.tieStop || groups[index - 1]?.note.tieStart)
-    ) {
-      previous.beats += beats;
-    } else {
-      notes.push({ midi: Math.round(current.midi), beats });
-    }
-  }
-
-  if (notes.length > MAX_IMPORTED_NOTES) {
+  const totalNotes = notes.length + (left?.length ?? 0);
+  if (totalNotes > MAX_IMPORTED_NOTES) {
     return {
       ok: false,
       error: `This score has more than ${MAX_IMPORTED_NOTES} melody notes. Import a shorter excerpt.`,
     };
   }
 
-  const warnings: ImportWarning[] = ["musicxmlRests"];
-  if (polyphonic) warnings.push("musicxmlChords");
-  if (parts.length > 1) warnings.push("musicxmlParts");
+  const warnings: ImportWarning[] = [];
+  if (sawRest) warnings.push("musicxmlRests");
+  if ([...notes, ...(left ?? [])].some((note) => note.midis && note.midis.length > 1)) {
+    warnings.push("musicxmlChords");
+  }
+  if (left && left.length > 0) warnings.push("musicxmlParts");
 
   return {
     ok: true,
@@ -238,8 +281,9 @@ export function parseMusicXml(source: string): ParseResult {
       composer,
       bpm: Math.min(200, Math.max(40, Number.isFinite(bpm) ? bpm : 100)),
       notes,
+      left,
       meter,
-      clef,
+      clef: rightClef,
       warnings,
     },
   };

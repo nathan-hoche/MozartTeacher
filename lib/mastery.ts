@@ -1,0 +1,139 @@
+import { LESSONS, LESSON_CATEGORIES, type LessonCategory } from "@/lib/curriculum";
+import { EXERCISES } from "@/lib/exercises";
+import type { Localized } from "@/lib/i18n/config";
+import { LIBRARY_PIECES } from "@/lib/library";
+import { COURSE_PIECES } from "@/lib/pieces";
+import { getRecommendations } from "@/lib/recommendations";
+import type { Progress } from "@/lib/progress";
+
+export type CategoryMastery = {
+  category: LessonCategory;
+  score: number;
+  lessons: number;
+  completed: number;
+};
+
+export type PlanKind = "lesson" | "piece" | "exercise" | "ear" | "review";
+
+export type PlanItem = {
+  id: string;
+  kind: PlanKind;
+  href: string;
+  title: Localized;
+  detail: Localized;
+};
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/** A simple, explainable mastery score per class strand. */
+export function getCategoryMastery(progress: Progress): CategoryMastery[] {
+  return LESSON_CATEGORIES.map((category) => {
+    const lessons = LESSONS.filter((lesson) => lesson.category === category);
+    const completed = lessons.filter(
+      (lesson) => progress.lessons[lesson.slug]?.completed,
+    ).length;
+    const score =
+      lessons.length === 0
+        ? 0
+        : lessons.reduce((sum, lesson) => {
+            const entry = progress.lessons[lesson.slug];
+            if (!entry) return sum;
+            return sum + Math.max(entry.bestAccuracy, entry.completed ? 0.9 : 0);
+          }, 0) / lessons.length;
+    return { category, score: round(score), lessons: lessons.length, completed };
+  });
+}
+
+export function overallMastery(progress: Progress): number {
+  const values = getCategoryMastery(progress);
+  if (values.length === 0) return 0;
+  return round(values.reduce((sum, entry) => sum + entry.score, 0) / values.length);
+}
+
+function unlockedLevel(progress: Progress): number {
+  const completed = LESSONS.filter(
+    (lesson) => progress.lessons[lesson.slug]?.completed,
+  ).map((lesson) => lesson.level);
+  return completed.length > 0 ? Math.max(...completed) : 1;
+}
+
+function dayIndex(): number {
+  return Math.floor(Date.now() / 86_400_000);
+}
+
+/**
+ * A short, deterministic daily plan: one lesson, one piece, one exercise,
+ * one ear task, and a review when something is below 80%.
+ */
+export function getDailyPlan(progress: Progress): PlanItem[] {
+  const plan: PlanItem[] = [];
+  const nextLesson =
+    LESSONS.find((lesson) => !progress.lessons[lesson.slug]?.completed) ??
+    LESSONS[LESSONS.length - 1];
+
+  plan.push({
+    id: `lesson-${nextLesson.slug}`,
+    kind: "lesson",
+    href: `/learn/${nextLesson.slug}`,
+    title: nextLesson.title,
+    detail: nextLesson.summary,
+  });
+
+  const repertoire = [...COURSE_PIECES, ...LIBRARY_PIECES];
+  const recommendation = getRecommendations(progress, repertoire)[0];
+  const piece = recommendation?.piece ?? COURSE_PIECES[0];
+  plan.push({
+    id: `piece-${piece.slug}`,
+    kind: "piece",
+    href: `/play/${piece.slug}`,
+    title: piece.title,
+    detail: piece.hint,
+  });
+
+  const level = unlockedLevel(progress);
+  const exercises = EXERCISES.filter((entry) => entry.level <= Math.min(6, level + 1));
+  const pool = exercises.length > 0 ? exercises : EXERCISES;
+  const exercise = pool[dayIndex() % pool.length];
+  plan.push({
+    id: `exercise-${exercise.slug}`,
+    kind: "exercise",
+    href: `/play/${exercise.slug}`,
+    title: exercise.title,
+    detail: exercise.hint,
+  });
+
+  plan.push({
+    id: "ear-daily",
+    kind: "ear",
+    href: "/ear",
+    title: { fr: "Oreille : 5 minutes", en: "Ear: 5 minutes" },
+    detail: {
+      fr: "Une note, un intervalle ou un accord. Choisissez le mode qui vous résiste.",
+      en: "A note, an interval or a chord. Pick the mode that resists you.",
+    },
+  });
+
+  const reviewLesson = LESSONS.filter((lesson) => {
+    const entry = progress.lessons[lesson.slug];
+    return entry && entry.bestAccuracy > 0 && entry.bestAccuracy < 0.8;
+  })[0];
+  if (reviewLesson) {
+    plan.push({
+      id: `review-${reviewLesson.slug}`,
+      kind: "review",
+      href: `/learn/${reviewLesson.slug}`,
+      title: {
+        fr: `Réviser : ${reviewLesson.title.fr}`,
+        en: `Review: ${reviewLesson.title.en}`,
+      },
+      detail: {
+        fr: `Votre meilleur score est ${Math.round((progress.lessons[reviewLesson.slug]?.bestAccuracy ?? 0) * 100)} %. Reprenez-le lentement.`,
+        en: `Your best score is ${Math.round((progress.lessons[reviewLesson.slug]?.bestAccuracy ?? 0) * 100)}%. Take it slowly again.`,
+      },
+    });
+  }
+
+  return plan;
+}

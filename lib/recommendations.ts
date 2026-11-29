@@ -41,7 +41,7 @@ export function getRecommendations(
   const unlocked = completedLevels.length > 0 ? Math.max(...completedLevels) : 1;
 
   const weak = pieces
-    .filter((piece) => !used.has(piece.slug) && piece.level <= Math.min(3, unlocked + 1))
+    .filter((piece) => !used.has(piece.slug) && piece.level <= Math.min(6, unlocked + 1))
     .map((piece) => {
       const pitches = [...new Set(piece.notes.map((note) => note.midi))];
       let attempts = 0;

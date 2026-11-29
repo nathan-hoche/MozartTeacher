@@ -92,6 +92,9 @@ export function PracticeLog({
                 <p className="mt-0.5 text-[11px] text-muted">
                   {t(`log.${KIND_KEY[session.kind]}`)} · {dateFormat.format(session.at)}
                   {session.notes > 0 ? ` · ${t("log.notesCount", { count: session.notes })}` : ""}
+                  {session.timing !== undefined
+                    ? ` · ${t("log.timing", { ms: Math.round(session.timing) })}`
+                    : ""}
                 </p>
               </div>
               <span

@@ -6,7 +6,7 @@ export type LibraryTune = {
   title: Localized;
   composer: Localized;
   category: PieceCategory;
-  level?: 1 | 2 | 3;
+  level?: 1 | 2 | 3 | 4 | 5 | 6;
   hint: Localized;
   source: PieceSource;
   /** ABC source. Kept readable so the library can be audited and edited. */

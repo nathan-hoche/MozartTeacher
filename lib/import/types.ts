@@ -1,4 +1,4 @@
-export type ImportedNote = { midi: number; beats: number };
+export type ImportedNote = { midi: number; beats: number; midis?: number[] };
 
 export type ImportFormat = "abc" | "musicxml" | "midi" | "notes";
 
@@ -24,6 +24,8 @@ export type ParsedScore = {
   composer: string;
   bpm: number;
   notes: ImportedNote[];
+  /** simplified left-hand line, when the source has a second staff or part */
+  left?: ImportedNote[];
   meter: ImportMeter;
   clef: "treble" | "bass";
   warnings: ImportWarning[];
@@ -94,7 +96,18 @@ export function normaliseNotes(
         beats = 8;
         tooLong = true;
       }
-      return { midi: Math.round(note.midi), beats };
+      const midis =
+        note.midis && note.midis.length > 1
+          ? [...new Set(note.midis)]
+              .filter((midi) => Number.isFinite(midi) && midi >= 21 && midi <= 108)
+              .map((midi) => Math.round(midi))
+              .sort((a, b) => a - b)
+          : undefined;
+      return {
+        midi: Math.round(note.midi),
+        beats,
+        ...(midis && midis.length > 1 ? { midis } : {}),
+      };
     });
   if (tooShort) warnings.push("shortNotes");
   if (tooLong) warnings.push("longNotes");
@@ -102,7 +115,7 @@ export function normaliseNotes(
 }
 
 /** A beginner-friendly guess from range, accidentals, rhythm and length. */
-export function suggestLevel(notes: ImportedNote[]): 1 | 2 | 3 {
+export function suggestLevel(notes: ImportedNote[]): 1 | 2 | 3 | 4 | 5 | 6 {
   if (notes.length === 0) return 1;
   const pitches = [...new Set(notes.map((note) => note.midi))];
   const low = Math.min(...pitches);
@@ -120,6 +133,15 @@ export function suggestLevel(notes: ImportedNote[]): 1 | 2 | 3 {
   if (shortNotes > 4) score++;
   if (rhythms > 3) score++;
   if (notes.length > 48) score++;
+  if (range > 26) score++;
+  if (blacks > 6) score++;
+  if (rhythms > 5) score++;
+  if (notes.length > 120) score++;
 
-  return score >= 4 ? 3 : score >= 2 ? 2 : 1;
+  if (score >= 9) return 6;
+  if (score >= 7) return 5;
+  if (score >= 5) return 4;
+  if (score >= 4) return 3;
+  if (score >= 2) return 2;
+  return 1;
 }

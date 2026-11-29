@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { ImportPiece } from "@/components/ImportPiece";
 import {
-  PIECES,
   PIECE_CATEGORY_KEY,
   pieceCollection,
   type Piece,
@@ -17,15 +16,16 @@ import {
   loadCustomPieces,
   removeCustomPiece,
 } from "@/lib/custom-pieces";
+import { EXERCISES } from "@/lib/exercises";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
 import { LIBRARY_PIECES } from "@/lib/library";
-import { ALL_PIECES, pieceHref } from "@/lib/pieces";
+import { ALL_PIECES, COURSE_PIECES, pieceHref } from "@/lib/pieces";
 import { useProgress } from "@/lib/progress";
 import { getRecommendations } from "@/lib/recommendations";
 
-type Tab = "course" | "library" | "mine";
-type LevelFilter = 0 | 1 | 2 | 3;
+type Tab = "course" | "library" | "drills" | "sight" | "mine";
+type LevelFilter = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 type CategoryFilter = "all" | PieceCategory;
 type Sort = "level" | "recent" | "title";
 
@@ -35,12 +35,13 @@ const CATEGORIES: CategoryFilter[] = [
   "traditional",
   "classical",
   "christmas",
+  "exercise",
 ];
 
-function LevelDots({ level }: { level: 1 | 2 | 3 }) {
+function LevelDots({ level }: { level: 1 | 2 | 3 | 4 | 5 | 6 }) {
   return (
     <span className="flex items-center gap-1" aria-hidden="true">
-      {[1, 2, 3].map((step) => (
+      {[1, 2, 3, 4, 5, 6].map((step) => (
         <span
           key={step}
           className={`h-1.5 w-1.5 rounded-full ${step <= level ? "bg-brass" : "bg-line-strong"}`}
@@ -71,8 +72,24 @@ export function SongBook() {
     return () => clearTimeout(id);
   }, []);
 
+  const drills = useMemo(
+    () => EXERCISES.filter((item) => !item.slug.startsWith("exercise-sight-reading-")),
+    [],
+  );
+  const sightReading = useMemo(
+    () => EXERCISES.filter((item) => item.slug.startsWith("exercise-sight-reading-")),
+    [],
+  );
   const source =
-    tab === "course" ? PIECES : tab === "library" ? LIBRARY_PIECES : custom;
+    tab === "course"
+      ? COURSE_PIECES
+      : tab === "library"
+        ? LIBRARY_PIECES
+        : tab === "drills"
+          ? drills
+          : tab === "sight"
+            ? sightReading
+            : custom;
 
   const titleOf = (piece: Piece) => pick(piece.title, locale);
   const composerOf = (piece: Piece) => pick(piece.composer, locale);
@@ -105,7 +122,11 @@ export function SongBook() {
   }, [category, level, locale, progress.lessons, query, sort, source]);
 
   const recommendations = useMemo(
-    () => getRecommendations(progress, ALL_PIECES),
+    () =>
+      getRecommendations(
+        progress,
+        ALL_PIECES.filter((piece) => pieceCollection(piece) !== "exercise"),
+      ),
     [progress],
   );
 
@@ -162,8 +183,10 @@ export function SongBook() {
   };
 
   const tabs: { id: Tab; label: string; count: number }[] = [
-    { id: "course", label: t("songbook.tabCourse"), count: PIECES.length },
+    { id: "course", label: t("songbook.tabCourse"), count: COURSE_PIECES.length },
     { id: "library", label: t("songbook.tabLibrary"), count: LIBRARY_PIECES.length },
+    { id: "drills", label: t("songbook.tabDrills"), count: drills.length },
+    { id: "sight", label: t("songbook.tabSightReading"), count: sightReading.length },
     { id: "mine", label: t("songbook.tabMine"), count: custom.length },
   ];
 
@@ -208,6 +231,22 @@ export function SongBook() {
           <Link href="/play/credits" className="text-xs text-brass hover:underline">
             {t("songbook.credits")}
           </Link>
+        </div>
+      ) : null}
+
+      {tab === "drills" ? (
+        <div className="rounded-xl border border-line bg-panel/40 px-4 py-3">
+          <p className="max-w-2xl text-xs leading-relaxed text-muted">
+            {t("songbook.exercisesIntro")}
+          </p>
+        </div>
+      ) : null}
+
+      {tab === "sight" ? (
+        <div className="rounded-xl border border-line bg-panel/40 px-4 py-3">
+          <p className="max-w-2xl text-xs leading-relaxed text-muted">
+            {t("songbook.sightIntro")}
+          </p>
         </div>
       ) : null}
 
@@ -275,7 +314,7 @@ export function SongBook() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {([0, 1, 2, 3] as const).map((value) => (
+          {([0, 1, 2, 3, 4, 5, 6] as const).map((value) => (
             <button
               key={value}
               type="button"
@@ -292,7 +331,7 @@ export function SongBook() {
           ))}
         </div>
 
-        {tab !== "mine" ? (
+        {tab !== "mine" && tab !== "drills" && tab !== "sight" ? (
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((value) => (
               <button

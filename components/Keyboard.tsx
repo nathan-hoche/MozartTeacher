@@ -2,7 +2,9 @@
 
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { keyboardGeometry, midiToName } from "@/lib/music";
+import { keyboardGeometry } from "@/lib/music";
+import { formatNote, pitchClassLabel } from "@/lib/notes";
+import { useNoteFormat } from "@/components/NoteFormatProvider";
 import { computerKeyFor } from "@/lib/computer-keys";
 import { getEngine } from "@/lib/engine";
 
@@ -35,6 +37,7 @@ export function Keyboard({
 }: Props) {
   const uid = useId().replace(/:/g, "");
   const { t } = useTranslation();
+  const format = useNoteFormat();
   const geometry = keyboardGeometry(low, high);
   const activeSet = new Set(active);
   const whiteH = 300;
@@ -96,7 +99,7 @@ export function Keyboard({
                 className="cursor-pointer"
                 role="button"
                 tabIndex={0}
-                aria-label={midiToName(key.midi)}
+                aria-label={formatNote(key.midi, format)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
@@ -141,7 +144,9 @@ export function Keyboard({
                     fontWeight={key.midi % 12 === 0 ? 600 : 400}
                     fill={key.midi % 12 === 0 ? "#8a6420" : "#7c7468"}
                   >
-                    {key.midi % 12 === 0 ? midiToName(key.midi) : midiToName(key.midi).replace(/\d/, "")}
+                    {key.midi % 12 === 0
+                      ? formatNote(key.midi, format)
+                      : pitchClassLabel(key.midi % 12, format)}
                   </text>
                 ) : null}
               </g>
@@ -166,7 +171,7 @@ export function Keyboard({
                 className="cursor-pointer"
                 role="button"
                 tabIndex={0}
-                aria-label={midiToName(key.midi)}
+                aria-label={formatNote(key.midi, format)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
@@ -192,7 +197,7 @@ export function Keyboard({
                     fontSize={13}
                     fill={on ? "#2a1d05" : "#c9c1b2"}
                   >
-                    {midiToName(key.midi).replace(/\d/, "")}
+                    {pitchClassLabel(key.midi % 12, format)}
                   </text>
                 ) : null}
                 {hint ? (
@@ -212,7 +217,10 @@ export function Keyboard({
           })}
       </svg>
       <span className="sr-only">
-        {t("keyboard.range", { low: midiToName(low), high: midiToName(high) })}
+        {t("keyboard.range", {
+          low: formatNote(low, format),
+          high: formatNote(high, format),
+        })}
       </span>
     </div>
   );

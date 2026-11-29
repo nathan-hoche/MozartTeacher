@@ -7,7 +7,9 @@ import { Staff } from "@/components/Staff";
 import { MicMeter, EnableMic } from "@/components/Mic";
 import { getEngine } from "@/lib/engine";
 import { useComputerKeyboard, useEngineState, useNoteListener } from "@/lib/hooks";
-import { midiToName, prettyNote, snapToWhiteRange } from "@/lib/music";
+import { snapToWhiteRange } from "@/lib/music";
+import { formatNote, pitchClassLabel } from "@/lib/notes";
+import { useNoteFormat } from "@/components/NoteFormatProvider";
 import { distanceText } from "@/lib/i18n/format";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
@@ -20,6 +22,7 @@ export function PlayAlong({ piece }: { piece: Piece }) {
   const { mic } = useEngineState();
   const { t } = useTranslation();
   const locale = useLocale();
+  const format = useNoteFormat();
   const [phase, setPhase] = useState<"ready" | "playing" | "done">("ready");
   const [index, setIndex] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -94,14 +97,14 @@ export function PlayAlong({ piece }: { piece: Piece }) {
         setWrong(midi);
         setFeedback(
           t("drill.wrong", {
-            played: prettyNote(midi),
-            target: prettyNote(target.midi),
+            played: formatNote(midi, format),
+            target: formatNote(target.midi, format),
             distance: distanceText(midi, target.midi, t),
           }),
         );
       }
     },
-    [phase, piece.notes, advance, t],
+    [phase, piece.notes, advance, t, format],
   );
 
   useNoteListener((event) => answer(event.midi));
@@ -149,7 +152,7 @@ export function PlayAlong({ piece }: { piece: Piece }) {
           }
           names={
             showNames
-              ? system.midis.map((midi) => midiToName(midi).replace(/\d/, ""))
+              ? system.midis.map((midi) => pitchClassLabel(midi % 12, format))
               : undefined
           }
         />
@@ -246,7 +249,7 @@ export function PlayAlong({ piece }: { piece: Piece }) {
             </p>
           ) : (
             <p className="text-sm text-muted">
-              {t("player.playNote", { note: prettyNote(note.midi) })}
+              {t("player.playNote", { note: formatNote(note.midi, format) })}
             </p>
           )}
         </div>

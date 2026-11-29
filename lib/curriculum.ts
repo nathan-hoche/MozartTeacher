@@ -68,7 +68,7 @@ export const PIECES: Piece[] = [
       { midi: 60, beats: 4 },
     ],
     hint: {
-      fr: "Seulement E, D et C. Si vous trouvez C, vous pouvez le jouer ce soir.",
+      fr: "Seulement mi, ré et do (E, D, C). Si vous trouvez do, vous pouvez le jouer ce soir.",
       en: "Only E, D and C. If you can find C, you can play this tonight.",
     },
   },
@@ -95,7 +95,7 @@ export const PIECES: Piece[] = [
       { midi: 62, beats: 2 },
     ],
     hint: {
-      fr: "La mélodie vit entre C4 et G4 — cinq touches blanches, aucune touche noire.",
+      fr: "La mélodie vit entre do4 et sol4 (C4–G4) — cinq touches blanches, aucune touche noire.",
       en: "The tune lives between C4 and G4 — five white keys, no black keys.",
     },
   },
@@ -130,7 +130,7 @@ export const LESSONS: Lesson[] = [
         kind: "keyboard",
         highlight: [60],
         caption: {
-          fr: "La touche blanche juste à gauche d'un groupe de deux touches noires, c'est C.",
+          fr: "La touche blanche juste à gauche d'un groupe de deux touches noires, c'est do (C).",
           en: "The white key just left of a group of two black keys is C.",
         },
       },
@@ -148,7 +148,7 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Le motif se répète toutes les douze touches. Cette distance s'appelle une octave : la même note, mais plus haut ou plus bas. Le C le plus proche du milieu du clavier s'appelle le do central, ou C4.",
+          fr: "Le motif se répète toutes les douze touches. Cette distance s'appelle une octave : la même note, mais plus haut ou plus bas. Le do le plus proche du milieu du clavier s'appelle le do central, ou C4.",
           en: "The pattern repeats every twelve keys. That distance is called an octave: the same letter, but higher or lower. The C nearest the middle of the keyboard is called middle C, or C4.",
         },
       },
@@ -174,7 +174,7 @@ export const LESSONS: Lesson[] = [
       pool: [48, 60, 72],
       matchOctave: true,
       length: 8,
-      prompt: { fr: "Jouez le C affiché", en: "Play the C shown" },
+      prompt: { fr: "Jouez la note affichée", en: "Play the note shown" },
     },
   },
   {
@@ -296,7 +296,7 @@ export const LESSONS: Lesson[] = [
         kind: "tip",
         title: { fr: "Le do central pend sous la portée", en: "Middle C hangs below the staff" },
         text: {
-          fr: "Le do central ne tient pas sur les cinq lignes : il s'écrit sur une petite ligne supplémentaire juste en dessous, appelée ligne supplémentaire. Si vous voyez une note traversée par une ligne sous la portée, c'est C4.",
+          fr: "Le do central ne tient pas sur les cinq lignes : il s'écrit sur une petite ligne supplémentaire juste en dessous, appelée ligne supplémentaire. Si vous voyez une note traversée par une ligne sous la portée, c'est do4 (C4).",
           en: "Middle C doesn't fit on the five lines, so it sits on a short extra line just underneath, called a ledger line. If you see a note with a line through it below the staff, that's C4.",
         },
       },
@@ -375,7 +375,7 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Lisez maintenant une octave entière : de C4 à C5, toutes les touches blanches. C'est la plage utilisée par la plupart des morceaux de débutant.",
+          fr: "Lisez maintenant une octave entière : de do4 à do5 (C4–C5), toutes les touches blanches. C'est la plage utilisée par la plupart des morceaux de débutant.",
           en: "Now read a full octave: C4 up to C5, all white keys. This is the range most beginner piano music uses.",
         },
       },
@@ -532,7 +532,7 @@ export const LESSONS: Lesson[] = [
         kind: "tip",
         title: { fr: "Le do central est le pont", en: "Middle C is the bridge" },
         text: {
-          fr: "Le do central se place juste sous la portée en clé de sol et juste au-dessus de la portée en clé de fa. C'est la même touche du piano — écrite à deux endroits. Quand vous le voyez sur une ligne supplémentaire au-dessus de la portée en clé de fa, c'est C4.",
+          fr: "Le do central se place juste sous la portée en clé de sol et juste au-dessus de la portée en clé de fa. C'est la même touche du piano — écrite à deux endroits. Quand vous le voyez sur une ligne supplémentaire au-dessus de la portée en clé de fa, c'est do4 (C4).",
           en: "Middle C sits just below the treble staff and just above the bass staff. It's the same physical key on the piano — only written in two places. When you see it with one ledger line above the bass staff, it's C4.",
         },
       },
@@ -576,7 +576,7 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Commencez en position de do : pouce de la main droite sur C4, petit doigt de la main gauche sur C3. Cinq doigts couvrent cinq touches blanches dans chaque main.",
+          fr: "Commencez en position de do : pouce de la main droite sur do4 (C4), petit doigt de la main gauche sur do3 (C3). Cinq doigts couvrent cinq touches blanches dans chaque main.",
           en: "Start in C position: right-hand thumb on C4, left-hand little finger on C3. Five fingers cover five white keys in each hand.",
         },
       },
@@ -584,7 +584,7 @@ export const LESSONS: Lesson[] = [
         kind: "keyboard",
         highlight: [48, 50, 52, 53, 55],
         caption: {
-          fr: "Main gauche, position de do : 5-4-3-2-1 sur C3 D3 E3 F3 G3.",
+          fr: "Main gauche, position de do : 5-4-3-2-1 sur do3 ré3 mi3 fa3 sol3.",
           en: "Left hand, C position: 5-4-3-2-1 on C3 D3 E3 F3 G3.",
         },
       },
@@ -592,7 +592,7 @@ export const LESSONS: Lesson[] = [
         kind: "keyboard",
         highlight: [60, 62, 64, 65, 67],
         caption: {
-          fr: "Main droite, position de do : 1-2-3-4-5 sur C4 D4 E4 F4 G4.",
+          fr: "Main droite, position de do : 1-2-3-4-5 sur do4 ré4 mi4 fa4 sol4.",
           en: "Right hand, C position: 1-2-3-4-5 on C4 D4 E4 F4 G4.",
         },
       },
@@ -610,7 +610,7 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Un bon premier objectif : jouez C–D–E–F–G à la main droite pendant que la main gauche tient un C. Puis échangez. Puis essayez les deux mains montant ensemble les cinq touches. Lent et régulier bat rapide et brouillon, à chaque fois.",
+          fr: "Un bon premier objectif : jouez do–ré–mi–fa–sol à la main droite pendant que la main gauche tient un do. Puis échangez. Puis essayez les deux mains montant ensemble les cinq touches. Lent et régulier bat rapide et brouillon, à chaque fois.",
           en: "A good first target: play C–D–E–F–G with the right hand while the left hand holds a single C. Then swap. Then try both hands walking up the five keys together. Slow and even beats fast and messy, every time.",
         },
       },
@@ -655,7 +655,7 @@ export const LESSONS: Lesson[] = [
       {
         kind: "p",
         text: {
-          fr: "Vous savez maintenant assez de choses pour jouer de la vraie musique. L'Ode à la joie n'utilise que cinq touches blanches — C, D, E, F, G — et vous savez déjà où elles sont et à quoi elles ressemblent sur la portée.",
+          fr: "Vous savez maintenant assez de choses pour jouer de la vraie musique. L'Ode à la joie n'utilise que cinq touches blanches — do, ré, mi, fa, sol (C, D, E, F, G) — et vous savez déjà où elles sont et à quoi elles ressemblent sur la portée.",
           en: "You now know enough to play real music. Ode to Joy uses only five white keys — C, D, E, F, G — and you already know where they are and how they look on the staff.",
         },
       },

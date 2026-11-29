@@ -26,11 +26,12 @@ export const en: Messages = {
     startListening: "Let the app hear your piano",
     stopListening: "Stop listening",
     language: "Language",
+    settings: "Settings",
   },
 
   footer: {
     privacy: "Audio is analysed in your browser. Nothing is recorded, stored, or uploaded.",
-    setup: "Audio setup",
+    settings: "Settings",
     tagline: "Made for practising at your own keys",
   },
 
@@ -269,6 +270,34 @@ export const en: Messages = {
     playFull: "Play a full piece →",
     tryAgain: "Try again",
     nextLabel: "Next: {{title}}",
+  },
+
+  settings: {
+    eyebrow: "Preferences",
+    title: "Settings",
+    intro: "Choose how the app names notes, and which language it speaks.",
+    noteNamesTitle: "Note names",
+    noteNamesText:
+      "Everything follows this choice: keyboard, staff, exercises and feedback.",
+    lettersName: "Letters",
+    lettersDesc: "C, D, E… the international notation.",
+    solfegeName: "Solfège",
+    solfegeDesc: "do, ré, mi… the French system.",
+    numbersName: "Numbers",
+    numbersDesc: "1 = C, 2 = D… octave as a superscript.",
+    octaveNote: "The digit is the octave: 4 is middle C (C4).",
+    languageTitle: "Language",
+    languageText:
+      "The interface and lessons are available in French and English. French is the default.",
+    progressTitle: "Progress",
+    progressText:
+      "{{count}} notes answered · {{percent}}% accuracy. Stored only in this browser.",
+    reset: "Reset progress",
+    resetConfirm: "Yes, erase it",
+    cancel: "Cancel",
+    audioTitle: "Audio",
+    audioText: "Check that the app can hear your piano, and watch live pitch detection.",
+    audioLink: "Open audio setup →",
   },
 
   setup: {

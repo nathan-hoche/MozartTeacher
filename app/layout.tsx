@@ -3,7 +3,9 @@ import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { I18nProvider } from "@/components/I18nProvider";
+import { NoteFormatProvider } from "@/components/NoteFormatProvider";
 import { getLocale } from "@/lib/i18n/server";
+import { getNoteFormat } from "@/lib/notes-server";
 import { fr } from "@/lib/i18n/messages/fr";
 import { en } from "@/lib/i18n/messages/en";
 import "./globals.css";
@@ -32,6 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
+  const noteFormat = await getNoteFormat(locale);
 
   return (
     <html
@@ -40,11 +43,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <body className="flex min-h-full flex-col">
         <I18nProvider locale={locale}>
-          <Nav />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-10 sm:px-8">
-            {children}
-          </main>
-          <Footer />
+          <NoteFormatProvider format={noteFormat}>
+            <Nav />
+            <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-10 sm:px-8">
+              {children}
+            </main>
+            <Footer />
+          </NoteFormatProvider>
         </I18nProvider>
       </body>
     </html>

@@ -26,11 +26,12 @@ export const fr = {
     startListening: "Laisser l'appli entendre votre piano",
     stopListening: "Arrêter l'écoute",
     language: "Langue",
+    settings: "Réglages",
   },
 
   footer: {
     privacy: "L'audio est analysé dans votre navigateur. Rien n'est enregistré ni envoyé.",
-    setup: "Réglages audio",
+    settings: "Réglages",
     tagline: "Pensé pour progresser sur votre piano",
   },
 
@@ -70,7 +71,7 @@ export const fr = {
     keyboardLegend: "= do ré mi fa sol la si do",
     mapTitle: "La carte de votre piano",
     mapText:
-      "Chaque C est juste à gauche d'un groupe de deux touches noires. Cliquez sur une touche pour l'entendre.",
+      "Chaque do est juste à gauche d'un groupe de deux touches noires. Cliquez sur une touche pour l'entendre.",
     mapLink: "Leçon 1 : trouver ses repères →",
     toolReadingTitle: "Lecture de notes",
     toolReadingText:
@@ -169,7 +170,7 @@ export const fr = {
     tipStaff:
       "Ne devinez pas la forme. Ancrez-vous sur une note que vous connaissez — le do central, ou la ligne la plus proche — puis comptez un cran par ligne ou interligne.",
     tipPlay:
-      "Trouvez un groupe de deux touches noires. C est la touche blanche juste à gauche. Puis montez : C, D, E, F, G, A, B.",
+      "Trouvez un groupe de deux touches noires. do (C) est la touche blanche juste à gauche. Puis montez : do, ré, mi, fa, sol, la, si.",
     yourNotes: "Vos notes",
     correct: "Oui — {{note}}",
     wrong: "Vous avez joué {{played}}. La réponse est {{target}} — {{distance}}.",
@@ -216,16 +217,16 @@ export const fr = {
     intro:
       "Les notes apparaissent une par une. Jouez-les sur votre piano et l'appli vous dit ce qu'elle a entendu. Elle repère discrètement les notes que vous ratez ou sur lesquelles vous hésitez, et les fait revenir plus souvent.",
     range: "Plage",
-    trebleOctave: "Clé de sol · C4–C5",
+    trebleOctave: "Clé de sol · do4–do5",
     trebleOctaveNote: "la plage débutant",
     trebleLines: "Clé de sol · lignes",
-    trebleLinesNote: "E G B D F",
+    trebleLinesNote: "mi sol si ré fa",
     trebleSpaces: "Clé de sol · interlignes",
-    trebleSpacesNote: "F A C E",
-    bassOctave: "Clé de fa · C3–C4",
+    trebleSpacesNote: "fa la do mi",
+    bassOctave: "Clé de fa · do3–do4",
     bassOctaveNote: "plage main gauche",
     bassLines: "Clé de fa · lignes",
-    bassLinesNote: "G B D F A",
+    bassLinesNote: "sol si ré fa la",
     exactOctave: "Exiger l'octave exacte",
     roundLength: "Longueur de la série",
   },
@@ -276,8 +277,38 @@ export const fr = {
     nextLabel: "Suivant : {{title}}",
   },
 
+  settings: {
+    eyebrow: "Préférences",
+    title: "Réglages",
+    intro:
+      "Choisissez comment l'appli nomme les notes, et dans quelle langue elle s'adresse à vous.",
+    noteNamesTitle: "Noms des notes",
+    noteNamesText:
+      "Tout suit ce choix : le clavier, la portée, les exercices et les corrections.",
+    lettersName: "Lettres",
+    lettersDesc: "C, D, E… la notation internationale.",
+    solfegeName: "Solfège",
+    solfegeDesc: "do, ré, mi… la notation française.",
+    numbersName: "Chiffres",
+    numbersDesc: "1 = do, 2 = ré… l'octave en exposant.",
+    octaveNote: "Le chiffre indique l'octave : 4 correspond au do central (C4).",
+    languageTitle: "Langue",
+    languageText:
+      "L'interface et les leçons existent en français et en anglais. Le français est la langue par défaut.",
+    progressTitle: "Progression",
+    progressText:
+      "{{count}} notes jouées · {{percent}} % de précision. Stocké uniquement dans ce navigateur.",
+    reset: "Réinitialiser la progression",
+    resetConfirm: "Oui, tout effacer",
+    cancel: "Annuler",
+    audioTitle: "Audio",
+    audioText:
+      "Vérifiez que l'appli entend votre piano, et voyez la détection en direct.",
+    audioLink: "Ouvrir les réglages audio →",
+  },
+
   setup: {
-    eyebrow: "Réglages",
+    eyebrow: "Audio",
     title: "Vérifions que l'appli vous entend",
     intro:
       "Votre piano n'a pas de sortie MIDI : l'appli écoute donc par le microphone. Le micro d'un ordinateur portable suffit — un téléphone ou un micro USB fait mieux. Rien n'est enregistré.",
@@ -291,11 +322,12 @@ export const fr = {
     step3Text:
       "La détection est monophonique : les notes seules sont très fiables, les accords non (pour l'instant). Laissez chaque note sonner une demi-seconde.",
     liveTitle: "Test en direct",
-    liveText: "Jouez le do central sur votre piano. La carte doit afficher C4.",
+    liveText: "Jouez le do central sur votre piano. La carte doit afficher do4 (C4).",
     hearC4: "♪ Écouter un C4 de référence",
     lastNote: "Dernière note entendue",
     ready: "C'est bien le do central — vous pouvez commencer.",
-    wrong: "Ce n'est pas C4. Essayez la touche blanche à gauche d'un groupe de deux touches noires.",
+    wrong:
+      "Ce n'est pas do4 (C4). Essayez la touche blanche à gauche d'un groupe de deux touches noires.",
     waiting: "En attente de votre note…",
     micOff: "Le microphone est coupé.",
     engineTitle: "Moteur audio",

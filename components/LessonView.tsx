@@ -14,6 +14,8 @@ import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
 import { markLessonComplete, useProgress } from "@/lib/progress";
 import { snapToWhiteRange } from "@/lib/music";
+import { formatName } from "@/lib/notes";
+import { useNoteFormat } from "@/components/NoteFormatProvider";
 
 function Quiz({ block }: { block: Extract<Block, { kind: "quiz" }> }) {
   const [picked, setPicked] = useState<number | null>(null);
@@ -64,6 +66,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
   const progress = useProgress();
   const { t } = useTranslation();
   const locale = useLocale();
+  const format = useNoteFormat();
   const index = LESSONS.findIndex((item) => item.slug === lesson.slug);
   const prev = index > 0 ? LESSONS[index - 1] : null;
   const next = index < LESSONS.length - 1 ? LESSONS[index + 1] : null;
@@ -128,7 +131,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                   <Staff
                     notes={block.notes}
                     clef={block.clef}
-                    names={block.names}
+                    names={block.names?.map((name) => formatName(name, format))}
                     caption={block.caption ? pick(block.caption, locale) : undefined}
                   />
                 </div>

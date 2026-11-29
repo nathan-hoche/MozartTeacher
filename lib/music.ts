@@ -77,11 +77,6 @@ export function midiToVexKey(midi: number): string {
   return `${name[0].toLowerCase()}${name.slice(1)}/${octaveOf(midi)}`;
 }
 
-/** Pretty name with real musical symbols: "C♯4" */
-export function prettyNote(midi: number): string {
-  return midiToName(midi).replace("#", "♯");
-}
-
 /** All white keys between two midi notes, inclusive. */
 export function whiteKeysBetween(low: number, high: number): number[] {
   const out: number[] = [];
@@ -137,13 +132,3 @@ export function snapToWhiteRange(low: number, high: number, min = 21, max = 108)
   while (hi > lo && isBlackKey(hi)) hi--;
   return { low: lo, high: hi };
 }
-
-export const SOLFEGE: Record<string, string> = {
-  C: "do",
-  D: "re",
-  E: "mi",
-  F: "fa",
-  G: "sol",
-  A: "la",
-  B: "ti",
-};

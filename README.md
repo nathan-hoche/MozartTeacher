@@ -85,6 +85,10 @@ The app is **French by default**, with English available from the FR/EN switch i
   per request — fine for a local practice app, and the reason `cacheComponents` is off.
 - Each language gets its own immutable i18next instance (`i18nFor(locale)`), which keeps
   concurrent server renders from leaking a language into each other.
+- Note names have their own preference (`/settings`): **letters** (`C4`), **solfège**
+  (`do4`) or **numbers** (`1⁴`). French defaults to solfège, English to letters, and the
+  choice is stored in a `mozart_notes` cookie so the server renders the right labels.
+  Octave digits follow scientific pitch notation in every format (`do4` = `C4` = middle C).
 
 To add a language: extend `LOCALES` in `lib/i18n/config.ts`, add the catalog (TypeScript will
 list every missing key), and add the strings to `curriculum.ts`.

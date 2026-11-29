@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslation } from "react-i18next";
-import { prettyNote } from "@/lib/music";
+import { formatNote } from "@/lib/notes";
+import { useNoteFormat } from "@/components/NoteFormatProvider";
 import { getEngine } from "@/lib/engine";
 import { useEngineState, useLevel, useLivePitch } from "@/lib/hooks";
 import { micErrorText } from "@/lib/i18n/errors";
@@ -11,6 +12,7 @@ export function MicMeter({ className = "" }: { className?: string }) {
   const level = useLevel();
   const frame = useLivePitch(60);
   const { t } = useTranslation();
+  const format = useNoteFormat();
   const live = mic === "on";
 
   return (
@@ -36,7 +38,7 @@ export function MicMeter({ className = "" }: { className?: string }) {
         <span
           className={`display text-3xl tabular-nums ${frame ? "text-ivory" : "text-line-strong"}`}
         >
-          {frame ? prettyNote(frame.midi) : "—"}
+          {frame ? formatNote(frame.midi, format) : "—"}
         </span>
         <span className="text-xs text-muted">
           {frame

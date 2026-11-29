@@ -8,7 +8,9 @@ import { Staff } from "@/components/Staff";
 import { MicMeter, EnableMic } from "@/components/Mic";
 import { getEngine } from "@/lib/engine";
 import { useComputerKeyboard, useEngineState, useNoteListener } from "@/lib/hooks";
-import { midiToName, pitchClass, prettyNote, snapToWhiteRange } from "@/lib/music";
+import { pitchClass, snapToWhiteRange } from "@/lib/music";
+import { formatNote } from "@/lib/notes";
+import { useNoteFormat } from "@/components/NoteFormatProvider";
 import { distanceText } from "@/lib/i18n/format";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
@@ -55,6 +57,7 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
   const progress = useProgress();
   const { t } = useTranslation();
   const locale = useLocale();
+  const format = useNoteFormat();
   const [phase, setPhase] = useState<"ready" | "playing" | "done">("ready");
   const [queue, setQueue] = useState<number[]>([]);
   const [index, setIndex] = useState(0);
@@ -119,7 +122,7 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
         recordAnswer(target, true, elapsed);
         setStatus("correct");
         setWrongPick(null);
-        setFeedback(t("drill.correct", { note: prettyNote(target) }));
+        setFeedback(t("drill.correct", { note: formatNote(target, format) }));
         setStats((prev) => {
           const streak = prev.streak + 1;
           return {
@@ -138,8 +141,8 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
         setWrongPick(midi);
         setFeedback(
           t("drill.wrong", {
-            played: prettyNote(midi),
-            target: prettyNote(target),
+            played: formatNote(midi, format),
+            target: formatNote(target, format),
             distance: distanceText(midi, target, t),
           }),
         );
@@ -152,7 +155,7 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [phase, target, status, config.matchOctave, index, t],
+    [phase, target, status, config.matchOctave, index, t, format],
   );
 
   useNoteListener((event) => answer(event.midi));
@@ -240,7 +243,7 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
         </div>
         {weak !== null ? (
           <p className="mt-5 text-sm text-muted">
-            {t("drill.weakest", { note: prettyNote(weak) })}
+            {t("drill.weakest", { note: formatNote(weak, format) })}
           </p>
         ) : null}
         <div className="mt-8 flex flex-wrap gap-3">
@@ -310,12 +313,14 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
               clef={config.clef}
               height={165}
               highlight={status === "correct" ? 0 : undefined}
-              names={revealed || status === "correct" ? [midiToName(target)] : undefined}
+              names={
+                revealed || status === "correct" ? [formatNote(target, format)] : undefined
+              }
             />
           ) : (
             <div className="flex min-h-[190px] flex-col items-center justify-center gap-2">
               <span className="display text-6xl text-brass sm:text-7xl">
-                {target !== undefined ? prettyNote(target) : "—"}
+                {target !== undefined ? formatNote(target, format) : "—"}
               </span>
               <span className="text-xs text-muted">{t("drill.playThisNote")}</span>
             </div>
@@ -440,7 +445,7 @@ export function ReadingDrill({ config, sessionId, nextHref, nextLabel }: Props) 
                   }`}
                   title={acc === null ? "—" : `${Math.round(acc * 100)}%`}
                 >
-                  {midiToName(midi)}
+                  {formatNote(midi, format)}
                 </span>
               );
             })}

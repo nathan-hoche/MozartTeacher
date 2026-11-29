@@ -1,21 +1,21 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { EnableMic, MicMeter } from "@/components/Mic";
 import { Keyboard } from "@/components/Keyboard";
 import { getEngine } from "@/lib/engine";
 import { useEngineState, useNoteListener } from "@/lib/hooks";
 import { micErrorText } from "@/lib/i18n/errors";
-import { prettyNote } from "@/lib/music";
-import { resetProgress, useProgress } from "@/lib/progress";
+import { formatNote } from "@/lib/notes";
+import { useNoteFormat } from "@/components/NoteFormatProvider";
 
 export default function SetupPage() {
   const { mic, piano, errorCode, sampleRate } = useEngineState();
-  const progress = useProgress();
   const { t } = useTranslation();
+  const format = useNoteFormat();
   const [heard, setHeard] = useState<number | null>(null);
-  const [confirmReset, setConfirmReset] = useState(false);
 
   useNoteListener((event) => setHeard(event.midi));
 
@@ -31,11 +31,6 @@ export default function SetupPage() {
         : piano === "fallback"
           ? t("setup.synth")
           : t("setup.notStarted");
-  const accuracy =
-    progress.totalAttempts > 0
-      ? Math.round((progress.totalCorrect / progress.totalAttempts) * 100)
-      : 0;
-
   return (
     <div className="mx-auto max-w-4xl space-y-10">
       <header>
@@ -90,7 +85,7 @@ export default function SetupPage() {
             <span
               className={`display mt-2 text-5xl ${correct ? "text-sage" : heard ? "text-ivory" : "text-line-strong"}`}
             >
-              {heard !== null ? prettyNote(heard) : "—"}
+              {heard !== null ? formatNote(heard, format) : "—"}
             </span>
             <span className={`mt-2 text-xs ${correct ? "text-sage" : "text-muted"}`}>
               {correct
@@ -144,43 +139,15 @@ export default function SetupPage() {
 
         <div className="card p-5">
           <p className="text-[11px] uppercase tracking-[0.14em] text-muted">
-            {t("setup.progressTitle")}
+            {t("settings.noteNamesTitle")}
           </p>
-          <p className="mt-3 text-sm text-muted">
-            {t("setup.progressText", { count: progress.totalAttempts, percent: accuracy })}
+          <p className="mt-3 text-sm text-muted">{t("settings.noteNamesText")}</p>
+          <p className="display mt-3 text-xl text-ivory">
+            {[60, 61, 69].map((midi) => formatNote(midi, format)).join(" · ")}
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {!confirmReset ? (
-              <button
-                type="button"
-                className="btn btn-ghost px-3 py-1.5 text-xs"
-                onClick={() => setConfirmReset(true)}
-              >
-                {t("setup.reset")}
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="btn px-3 py-1.5 text-xs text-rose"
-                  onClick={() => {
-                    resetProgress();
-                    setConfirmReset(false);
-                    setHeard(null);
-                  }}
-                >
-                  {t("setup.resetConfirm")}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-quiet px-3 py-1.5 text-xs"
-                  onClick={() => setConfirmReset(false)}
-                >
-                  {t("setup.cancel")}
-                </button>
-              </>
-            )}
-          </div>
+          <Link href="/settings" className="btn btn-ghost mt-4 px-3 py-1.5 text-xs">
+            {t("settings.title")} →
+          </Link>
         </div>
       </section>
 

@@ -150,8 +150,8 @@ export default function RhythmPage() {
             {running ? t("rhythm.stop") : t("rhythm.start")}
           </button>
 
-          <div className="flex flex-1 items-center gap-4 sm:flex-none">
-            <span className="text-xs text-muted">{t("rhythm.tempo")}</span>
+          <div className="flex w-full min-w-0 items-center gap-4 sm:w-auto sm:flex-none">
+            <span className="shrink-0 text-xs text-muted">{t("rhythm.tempo")}</span>
             <input
               type="range"
               min={50}
@@ -159,10 +159,10 @@ export default function RhythmPage() {
               value={bpm}
               onChange={(event) => setBpm(Number(event.target.value))}
               disabled={running}
-              className="h-1 min-w-32 flex-1 cursor-pointer appearance-none rounded-full bg-line-strong accent-[#e6b566] disabled:opacity-40"
+              className="h-1 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-line-strong accent-[#e6b566] disabled:opacity-40"
               aria-label={t("metronome.tempo")}
             />
-            <span className="w-20 text-right font-mono text-sm text-ivory">
+            <span className="w-16 shrink-0 text-right font-mono text-sm text-ivory">
               {t("metronome.bpm", { bpm })}
             </span>
           </div>

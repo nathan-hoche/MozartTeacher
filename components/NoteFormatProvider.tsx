@@ -37,11 +37,11 @@ export function NoteFormatProvider({
     const stored = readNoteFormatCookie();
     if (stored) {
       explicit.current = true;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFormatState(stored);
       return;
     }
     if (!explicit.current) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFormatState(resolveNoteFormat(undefined, locale));
     }
   }, [locale]);

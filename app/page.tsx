@@ -39,7 +39,7 @@ export default function Home() {
     <div className="space-y-20">
       {/* ------------------------------------------------------------- hero */}
       <section className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
-        <div>
+        <div className="min-w-0">
           <p className="mb-5 flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] text-brass">
             <span className="h-px w-8 bg-brass/60" />
             {t("home.eyebrow")}
@@ -55,7 +55,10 @@ export default function Home() {
             {t("home.intro", { total: LESSONS.length })}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link href={`/learn/${nextLesson.slug}`} className="btn btn-primary">
+            <Link
+              href={`/learn/${nextLesson.slug}`}
+              className="btn btn-primary max-w-full whitespace-normal text-center"
+            >
               {completed > 0
                 ? t("home.continueLesson", { title: nextTitle })
                 : t("home.startLesson", { title: nextTitle })}

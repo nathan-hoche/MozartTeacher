@@ -39,7 +39,7 @@ npm run cap:open      # open the native project in Android Studio
 - All lessons, pieces, drills and the offline UI
 - The Basic Pitch model in `public/models/basic-pitch/`
 - The Salamander piano samples in `public/audio/salamander/`
-- App icons and splash screen
+- App icons and splash screen (source artwork: `assets/app-icon.png`)
 
 No runtime URL points to `tonejs.github.io` or a font CDN. The app can be used in airplane
 mode.

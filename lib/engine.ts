@@ -31,7 +31,7 @@ export type EngineState = {
 
 const INITIAL: EngineState = { mic: "idle", piano: "idle", errorCode: null, sampleRate: 0 };
 
-const SALAMANDER = "https://tonejs.github.io/audio/salamander/";
+const SALAMANDER = "/audio/salamander/";
 const SAMPLE_NOTES = [
   "A1", "C2", "D#2", "F#2",
   "A2", "C3", "D#3", "F#3",

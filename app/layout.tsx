@@ -1,13 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { I18nProvider } from "@/components/I18nProvider";
 import { NoteFormatProvider } from "@/components/NoteFormatProvider";
-import { getLocale } from "@/lib/i18n/server";
-import { getNoteFormat } from "@/lib/notes-server";
 import { fr } from "@/lib/i18n/messages/fr";
-import { en } from "@/lib/i18n/messages/en";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -26,24 +23,42 @@ const instrument = Instrument_Serif({
   weight: "400",
 });
 
-export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
-  const messages = locale === "en" ? en : fr;
-  return { title: messages.meta.home, description: messages.meta.description };
-}
+export const metadata: Metadata = {
+  title: fr.meta.home,
+  description: fr.meta.description,
+  applicationName: "Mozart Teacher",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Mozart Teacher",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
+};
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale = await getLocale();
-  const noteFormat = await getNoteFormat(locale);
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#0a0b0d",
+  colorScheme: "dark",
+};
 
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
-      lang={locale}
+      lang="fr"
       className={`${geistSans.variable} ${geistMono.variable} ${instrument.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <I18nProvider locale={locale}>
-          <NoteFormatProvider format={noteFormat}>
+        <I18nProvider>
+          <NoteFormatProvider>
             <Nav />
             <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-10 sm:px-8">
               {children}

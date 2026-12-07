@@ -1,10 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // The active language comes from a cookie, so every page is rendered per
-  // request. That keeps server HTML and the first client render identical
-  // (no language flash, no hydration mismatch).
+  // The phone build is a static export bundled into the native app.
+  output: "export",
+  trailingSlash: true,
+  // The active language comes from a client cookie, so every page is static.
   cacheComponents: false,
+  images: {
+    unoptimized: true,
+  },
   turbopack: {
     rules: {
       "*.css": {

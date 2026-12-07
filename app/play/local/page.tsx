@@ -1,23 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { Metronome } from "@/components/Metronome";
 import { PlayAlong } from "@/components/PlayAlong";
 import { loadCustomPieces } from "@/lib/custom-pieces";
 import type { Piece } from "@/lib/curriculum";
 
-export default function LocalPiecePage() {
-  const params = useParams<{ slug: string }>();
+function LocalPiece() {
+  const params = useSearchParams();
   const { t } = useTranslation();
-  const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug;
+  const slug = params.get("slug");
   const [piece, setPiece] = useState<Piece | null | undefined>(undefined);
 
   useEffect(() => {
     const id = setTimeout(() => {
-      const found = loadCustomPieces().find((entry) => entry.slug === slug);
+      const found = slug ? loadCustomPieces().find((entry) => entry.slug === slug) : null;
       setPiece(found ?? null);
     }, 0);
     return () => clearTimeout(id);
@@ -36,6 +36,8 @@ export default function LocalPiecePage() {
     );
   }
 
+  const meter = piece.meter ?? [4, 4];
+
   return (
     <div className="space-y-8">
       <Link href="/play" className="text-xs text-muted transition-colors hover:text-ivory">
@@ -51,9 +53,17 @@ export default function LocalPiecePage() {
         </div>
         <Metronome
           initialBpm={piece.bpm > 120 ? 80 : piece.bpm}
-          beatsPerBar={Math.max(1, ((piece.meter?.[0] ?? 4) * 4) / (piece.meter?.[1] ?? 4))}
+          beatsPerBar={Math.max(1, (meter[0] * 4) / meter[1])}
         />
       </div>
     </div>
+  );
+}
+
+export default function LocalPiecePage() {
+  return (
+    <Suspense fallback={null}>
+      <LocalPiece />
+    </Suspense>
   );
 }

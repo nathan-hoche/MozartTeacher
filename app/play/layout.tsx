@@ -1,13 +1,7 @@
 import type { Metadata } from "next";
 import { fr } from "@/lib/i18n/messages/fr";
-import { en } from "@/lib/i18n/messages/en";
-import { getLocale } from "@/lib/i18n/server";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
-  const messages = locale === "en" ? en : fr;
-  return { title: messages.meta.play, description: messages.playPage.intro };
-}
+export const metadata: Metadata = { title: fr.meta.play, description: fr.playPage.intro };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return children;

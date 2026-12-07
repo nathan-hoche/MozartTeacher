@@ -6,11 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "mobile:sync": "npm run build && cap sync android",
+    "mobile:apk": "npm run mobile:sync && cd android && ./gradlew assembleDebug",
+    "cap:open": "cap open android",
     "lint": "eslint",
     "check:imports": "tsx scripts/check-imports.ts",
     "check:library": "tsx scripts/check-library.ts"
   },
   "dependencies": {
+    "@capacitor/core": "^8.3.8",
     "@spotify/basic-pitch": "^1.0.1",
     "i18next": "^27.2.10",
     "next": "16.4.6",
@@ -22,6 +26,8 @@
     "vexflow": "^5.11.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.3.8",
+    "@capacitor/cli": "^8.3.8",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

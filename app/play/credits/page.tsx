@@ -1,42 +1,33 @@
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
+import { useNoteFormat } from "@/components/NoteFormatProvider";
 import { LIBRARY_PIECES } from "@/lib/library";
+import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
-import { fr } from "@/lib/i18n/messages/fr";
-import { en } from "@/lib/i18n/messages/en";
-import { getLocale } from "@/lib/i18n/server";
-import { getNoteFormat } from "@/lib/notes-server";
 import { renderNoteText } from "@/lib/notes";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
-  const messages = locale === "en" ? en : fr;
-  return {
-    title: `${messages.playPage.creditsTitle} — Mozart Teacher`,
-    description: messages.playPage.creditsIntro,
-  };
-}
-
-export default async function CreditsPage() {
-  const locale = await getLocale();
-  const noteFormat = await getNoteFormat(locale);
-  const messages = locale === "en" ? en : fr;
+export default function CreditsPage() {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const format = useNoteFormat();
 
   return (
     <div className="space-y-8">
       <Link href="/play" className="text-xs text-muted transition-colors hover:text-ivory">
-        {messages.playPage.creditsBack}
+        {t("playPage.creditsBack")}
       </Link>
 
       <header>
         <p className="text-[11px] uppercase tracking-[0.2em] text-brass">
-          {messages.playPage.creditsEyebrow}
+          {t("playPage.creditsEyebrow")}
         </p>
         <h1 className="display mt-2 text-4xl text-ivory sm:text-5xl">
-          {messages.playPage.creditsTitle}
+          {t("playPage.creditsTitle")}
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-          {messages.playPage.creditsIntro}
+          {t("playPage.creditsIntro")}
         </p>
       </header>
 
@@ -48,10 +39,10 @@ export default async function CreditsPage() {
                 href={`/play/${piece.slug}`}
                 className="text-sm text-ivory transition-colors hover:text-brass"
               >
-                {renderNoteText(pick(piece.title, locale), noteFormat)}
+                {renderNoteText(pick(piece.title, locale), format)}
               </Link>
               <span className="text-[11px] text-muted">
-                {renderNoteText(pick(piece.composer, locale), noteFormat)}
+                {renderNoteText(pick(piece.composer, locale), format)}
               </span>
             </div>
             <p className="mt-1 text-[11px] leading-relaxed text-muted">
@@ -60,7 +51,7 @@ export default async function CreditsPage() {
             <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-brass/80">
               {piece.source
                 ? pick(piece.source.license, locale)
-                : messages.playPage.publicDomain}
+                : t("playPage.publicDomain")}
             </p>
           </li>
         ))}

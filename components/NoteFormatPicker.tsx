@@ -1,22 +1,22 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
-import { useNoteFormat } from "@/components/NoteFormatProvider";
+import {
+  useNoteFormat,
+  useSetNoteFormat,
+} from "@/components/NoteFormatProvider";
 import { NOTE_FORMATS, formatNote, type NoteFormat } from "@/lib/notes";
-import { persistNoteFormat } from "@/lib/notes-cookie";
 
 const SAMPLE = [60, 61, 69];
 
 export function NoteFormatPicker() {
   const current = useNoteFormat();
+  const setFormat = useSetNoteFormat();
   const { t } = useTranslation();
-  const router = useRouter();
 
   const choose = (format: NoteFormat) => {
     if (format === current) return;
-    persistNoteFormat(format);
-    router.refresh();
+    setFormat(format);
   };
 
   return (

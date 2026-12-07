@@ -1,21 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { useLocale } from "@/lib/i18n/client";
 import { LOCALES } from "@/lib/i18n/config";
-import { persistLocale } from "@/lib/i18n/cookie";
+import { useSetLocale } from "@/components/I18nProvider";
 
 export function LanguageSwitch({ className = "" }: { className?: string }) {
   const { t } = useTranslation();
   const locale = useLocale();
-  const router = useRouter();
-
-  const choose = (code: (typeof LOCALES)[number]) => {
-    if (code === locale) return;
-    persistLocale(code);
-    router.refresh();
-  };
+  const setLocale = useSetLocale();
 
   return (
     <div
@@ -29,7 +22,9 @@ export function LanguageSwitch({ className = "" }: { className?: string }) {
           <button
             key={code}
             type="button"
-            onClick={() => choose(code)}
+            onClick={() => {
+              if (code !== locale) setLocale(code);
+            }}
             aria-pressed={active}
             className={`rounded-full px-1.5 py-1 text-[10px] font-medium tracking-wide transition-colors ${
               active ? "bg-white/10 text-ivory" : "text-muted hover:text-ivory"

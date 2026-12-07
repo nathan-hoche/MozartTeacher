@@ -16,7 +16,7 @@ export function allPieceBySlug(slug: string): Piece | undefined {
 
 export function pieceHref(piece: Piece): string {
   return pieceCollection(piece) === "custom"
-    ? `/play/local/${piece.slug}`
+    ? `/play/local/?slug=${encodeURIComponent(piece.slug)}`
     : `/play/${piece.slug}`;
 }
 

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mozart Teacher</string>
+    <string name="title_activity_main">Mozart Teacher</string>
+    <string name="package_name">com.nathanhoche.mozartteacher</string>
+    <string name="custom_url_scheme">com.nathanhoche.mozartteacher</string>
+</resources>

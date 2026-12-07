@@ -37,17 +37,29 @@ npm run dev      # http://localhost:3000
 
 Open it in Chrome or Edge (best mic support), click **Let the app hear your piano**, and allow the microphone. Nothing is uploaded: all analysis happens in the tab.
 
-First load fetches a recorded grand piano (Salamander samples from `tonejs.github.io`). If that fails the app falls back to a synth voice, so it still works offline.
+The recorded grand piano (Salamander samples) is bundled in `public/audio/salamander/`. If loading fails, the app falls back to a synth voice, so it still works.
+
+## Android app (fully offline)
+
+The Android build bundles the static export, piano samples and the Basic Pitch model inside
+the APK. It needs no hosting and no network after installation.
+
+- APK: `MozartTeacher-offline.apk` (debug, sideload)
+- Rebuild: `npm run mobile:apk` (JDK 21 + Android SDK)
+- Install and release notes: [`docs/android-offline.md`](docs/android-offline.md)
+
+The static export is also why the web build is no longer request-rendered: language and
+note-name preferences are applied client-side from cookies after hydration.
 
 ## Stack
 
 | Concern | Choice |
 | --- | --- |
-| App | Next.js 16 (App Router; request-rendered for cookie-based locale/format), React 19, TypeScript |
+| App | Next.js 16 static export, packaged as an Android app with Capacitor 8 |
 | Styling | Tailwind CSS v4 |
 | Languages | [`i18next`](https://www.i18next.com/) + `react-i18next` (FR/EN) |
 | Pitch detection | [`pitchy`](https://github.com/ianprime0509/pitchy) — McLeod Pitch Method, ~45 analyses/sec |
-| Audio + metronome | [`tone`](https://tonejs.github.io/) |
+| Audio + metronome | [`tone`](https://tonejs.github.io/) with the Salamander piano samples bundled locally |
 | Notation | [`vexflow`](https://www.vexflow.com/) (Bravura font bundled) |
 
 ### Why not an ML transcription model?
@@ -81,7 +93,6 @@ lib/
     config.ts      locales, cookie name, Localized type, pick()
     messages/      UI catalogs (fr is the source of truth, en is type-checked)
     instances.ts   one immutable i18n instance per language
-    server.ts      reads the locale cookie in server components
     format.ts      localized sentences (e.g. interval feedback)
 components/
   Keyboard.tsx     SVG piano, clickable, shows live notes and computer-key hints
@@ -131,14 +142,12 @@ The app is **French by default**, with English available from the FR/EN switch i
   missing translation is a build error.
 - Lesson and piece copy lives next to its structure in `lib/curriculum.ts` as `{ fr, en }`
   pairs; content and layout stay together and can't drift apart.
-- The choice is stored in a `mozart_locale` cookie and read on the server, so the HTML is
-  rendered in the right language (no flash, no hydration mismatch). That makes pages render
-  per request — fine for a local practice app, and the reason `cacheComponents` is off.
-- Each language gets its own immutable i18next instance (`i18nFor(locale)`), which keeps
-  concurrent server renders from leaking a language into each other.
+- The choice is stored in a `mozart_locale` cookie and read on the client after hydration.
+  Static/native builds start in French, then apply the saved preference.
+- Each language gets its own immutable i18next instance (`i18nFor(locale)`).
 - Note names have their own preference (`/settings`): **letters** (`C4`), **solfège**
   (`do4`) or **numbers** (`1⁴`). French defaults to solfège, English to letters, and the
-  choice is stored in a `mozart_notes` cookie so the server renders the right labels.
+  choice is stored in a `mozart_notes` cookie and applied on the client.
   Octave digits follow scientific pitch notation in every format (`do4` = `C4` = middle C).
   Lesson and piece copy uses `{{C4}}` note tokens, rendered with the same setting, so prose,
   captions and quizzes always match the keyboard and staff.

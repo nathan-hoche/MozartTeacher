@@ -17,12 +17,26 @@ import { pick } from "@/lib/i18n/config";
 import type { DrillConfig } from "@/lib/curriculum";
 import { getProgress, pickNote, recordAnswer, recordSession, useProgress } from "@/lib/progress";
 
+export type ReadingDrillResult = {
+  correct: number;
+  wrong: number;
+  answered: number;
+  total: number;
+  /** Correct notes over expected notes + wrong attempts, so retries count. */
+  accuracy: number;
+  /** Average time per correct answer, in milliseconds. */
+  avgMs?: number;
+};
+
 type Props = {
   config: DrillConfig;
   sessionId: string;
   sessionKind?: "lesson" | "reading";
   nextHref?: string;
   nextLabel?: string;
+  /** Set false in an exam: the exam records its own attempt. */
+  record?: boolean;
+  onResult?: (result: ReadingDrillResult) => void;
 };
 
 type Stats = {
@@ -59,6 +73,8 @@ export function ReadingDrill({
   sessionKind = "lesson",
   nextHref,
   nextLabel,
+  record = true,
+  onResult,
 }: Props) {
   const { mic } = useEngineState();
   const progress = useProgress();
@@ -78,6 +94,7 @@ export function ReadingDrill({
   const startedAt = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const answeredRef = useRef(false);
+  const reported = useRef(false);
 
   const target = queue[index];
   const { low, high } = useMemo(() => rangeFor(config.pool), [config.pool]);
@@ -99,6 +116,7 @@ export function ReadingDrill({
 
   const start = useCallback(() => {
     clearTimer();
+    reported.current = false;
     setQueue(buildQueue(config, config.length));
     setStats(EMPTY_STATS);
     setPhase("playing");
@@ -108,15 +126,29 @@ export function ReadingDrill({
   useEffect(() => clearTimer, []);
 
   useEffect(() => {
-    if (phase === "done") {
-      const expected = queue.length;
-      const answered = stats.correct + stats.wrong;
+    if (phase !== "done" || reported.current) return;
+    reported.current = true;
+    const expected = queue.length;
+    const answered = stats.correct + stats.wrong;
+    if (record) {
       recordSession(sessionId, expected > 0 ? stats.correct / expected : 0, {
         kind: sessionKind,
         notes: expected,
         complete: expected > 0 && answered >= expected,
       });
     }
+    onResult?.({
+      correct: stats.correct,
+      wrong: stats.wrong,
+      answered,
+      total: expected,
+      accuracy:
+        expected > 0 ? Math.min(1, stats.correct / (expected + stats.wrong)) : 0,
+      avgMs:
+        stats.times.length > 0
+          ? stats.times.reduce((sum, value) => sum + value, 0) / stats.times.length
+          : undefined,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
@@ -233,6 +265,11 @@ export function ReadingDrill({
 
   // ------------------------------------------------------------- done
   if (phase === "done") {
+    if (onResult) {
+      return (
+        <div className="card p-8 text-center text-sm text-muted">{t("exam.analysing")}</div>
+      );
+    }
     // "Weakest" = the note missed most often in this round, not just the last miss.
     const missCounts = new Map<number, number>();
     for (const midi of stats.misses) {

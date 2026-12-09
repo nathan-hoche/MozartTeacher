@@ -16,6 +16,7 @@ import {
   type Block,
   type Lesson,
 } from "@/lib/curriculum";
+import { examForLevel } from "@/lib/exams";
 import { useLocale } from "@/lib/i18n/client";
 import { pick, type Localized } from "@/lib/i18n/config";
 import { markLessonComplete, useProgress } from "@/lib/progress";
@@ -81,6 +82,8 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
   const next = index < LESSONS.length - 1 ? LESSONS[index + 1] : null;
   const done = progress.lessons[lesson.slug]?.completed;
   const best = progress.lessons[lesson.slug]?.bestAccuracy ?? 0;
+  const levelEnd = !next || next.level !== lesson.level;
+  const levelExam = levelEnd ? examForLevel(lesson.level) : undefined;
 
   return (
     <div className="space-y-12">
@@ -252,6 +255,24 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
           </div>
         </section>
       )}
+
+      {levelExam ? (
+        <section className="mx-auto max-w-3xl rounded-xl border border-brass/25 bg-brass/[0.03] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.16em] text-brass">
+                {t("exam.levelEndTitle", { level: lesson.level })}
+              </p>
+              <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted">
+                {t("exam.levelEndText")}
+              </p>
+            </div>
+            <Link href={`/exam/${lesson.level}`} className="btn btn-ghost shrink-0 px-3 py-1.5 text-xs">
+              {t("exam.open")} →
+            </Link>
+          </div>
+        </section>
+      ) : null}
 
       <nav className="mx-auto grid max-w-3xl gap-3 border-t border-line pt-8 sm:grid-cols-2">
         {prev ? (

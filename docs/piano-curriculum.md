@@ -201,6 +201,19 @@ The microphone path is also polyphonic for short clips: Basic Pitch transcribes 
 
 The home page builds a rotating daily plan from the next lesson, a recommended piece, a drill, ear training and any lesson below 80%. A mastery panel shows progress by class strand. The songbook is split into Course, Library, Drills, Sight-reading and My pieces. The course includes 20 new level 1–3 etudes with practice plans; drills contain 120 generated studies across twelve keys; sight-reading has 12 short shapes. Every piece page has a local audio recorder.
 
+### Level checks
+
+`/exam` adds six checkpoints, one per level, between the course levels. Each check has four stations that reuse the existing tools, so it samples the four exam-board pillars rather than one lesson:
+
+| Station | Pillar | Source |
+| --- | --- | --- |
+| Piece | pieces | a course piece in the wait-mode player |
+| Technique | technical work | a scale or arpeggio exercise |
+| Sight-reading | sight-reading | an unseen staff drill |
+| Ear | aural | note or interval questions |
+
+The report records the best result per station, feeds the readiness dots on `/learn`, and never locks the next level. This is the app's answer to the "repertoire spike" problem: a learner can see that they play the piece but are not yet reading at the same level, and the report points at the strand to train.
+
 ---
 
 ## 6. Deliberate limits
@@ -210,6 +223,7 @@ The home page builds a rotating daily plan from the next lesson, a recommended p
 - **MusicXML is a two-hand reduction, not an engraving.** Chords and a second staff survive, but rests are skipped, voices inside one staff become chords, and `.mxl` archives are unsupported.
 - **PDF and image sheet music are not supported.** Optical music recognition needs a separate model or service and is outside this local, no-upload app.
 - **Timing is reported, not deeply graded.** The timed piece player reports average absolute error and early/late counts; it does not yet model expressive timing or rubato.
+- **Level checks grade pitch and timing, not musicianship.** The microphone cannot judge tone, posture, pedalling or interpretation, so a check is a compass rather than an ABRSM-style exam. A teacher is still the better ear for the top of the curriculum.
 - **Repertoire grading now reaches 1–6.** Three public-domain excerpts cover levels 4–6; the advanced repertoire list is still small.
 - **A teacher is still the best feedback loop at Levels 5–6.** The app is a structured practice companion, not a replacement for a human ear on tone, tension and interpretation.
 

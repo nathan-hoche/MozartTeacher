@@ -16,6 +16,7 @@ const ICONS: Record<SessionKind, string> = {
   piece: "♫",
   rhythm: "◷",
   ear: "◎",
+  exam: "✧",
 };
 
 const KIND_KEY: Record<SessionKind, string> = {
@@ -24,6 +25,7 @@ const KIND_KEY: Record<SessionKind, string> = {
   piece: "kindPiece",
   rhythm: "kindRhythm",
   ear: "kindEar",
+  exam: "kindExam",
 };
 
 export function PracticeLog({

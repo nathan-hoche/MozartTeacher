@@ -29,6 +29,17 @@ type Phase = "ready" | "playing" | "done";
 type Loop = { start: number; end: number };
 type Timing = { count: number; sumAbs: number; onTime: number; early: number; late: number };
 
+export type PlayAlongResult = {
+  hits: number;
+  errors: number;
+  answered: number;
+  total: number;
+  /** Hits over notes + wrong attempts, so both misses and early stops count. */
+  accuracy: number;
+  /** Average absolute timing error, when a tempo run produced one. */
+  timing?: number;
+};
+
 /** Expand `[from, to]` repeat sections once, keeping the written order. */
 function expandRepeats(notes: Note[], repeats?: [number, number][]): Note[] {
   if (!repeats || repeats.length === 0) return notes;
@@ -134,9 +145,15 @@ function buildSystems(notes: Note[], beatsPerBar: number) {
 export function PlayAlong({
   piece,
   showHeading = true,
+  examMode = false,
+  initialMode = "wait",
+  onResult,
 }: {
   piece: Piece;
   showHeading?: boolean;
+  examMode?: boolean;
+  initialMode?: Mode;
+  onResult?: (result: PlayAlongResult) => void;
 }) {
   const { mic } = useEngineState();
   const { t } = useTranslation();
@@ -144,7 +161,7 @@ export function PlayAlong({
   const format = useNoteFormat();
 
   const [hand, setHand] = useState<Hand>("right");
-  const [mode, setMode] = useState<Mode>("wait");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [phase, setPhase] = useState<Phase>("ready");
   const [index, setIndex] = useState(0);
   const [hits, setHits] = useState(0);
@@ -175,6 +192,7 @@ export function PlayAlong({
   const tempoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const demoTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const demoToken = useRef(0);
+  const reported = useRef(false);
 
   const hasLeft = Boolean(piece.left && piece.left.length > 0);
   const spellFlats = keyUsesFlats(piece.keySignature);
@@ -552,15 +570,32 @@ export function PlayAlong({
   }, [phase]);
 
   useEffect(() => {
-    if (phase !== "done") return;
+    if (phase === "ready") reported.current = false;
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "done" || reported.current) return;
+    reported.current = true;
     const answered = hits + errors;
     const accuracy = practiceTotal > 0 ? hits / practiceTotal : 0;
-    recordSession(piece.slug, accuracy, {
-      kind: "piece",
-      notes: practiceTotal,
-      label: title,
-      timing: timing.count > 0 ? timing.sumAbs / timing.count : undefined,
-      complete: loop === null && answered >= practiceTotal,
+    const timingAverage = timing.count > 0 ? timing.sumAbs / timing.count : undefined;
+    if (!examMode) {
+      recordSession(piece.slug, accuracy, {
+        kind: "piece",
+        notes: practiceTotal,
+        label: title,
+        timing: timingAverage,
+        complete: loop === null && answered >= practiceTotal,
+      });
+    }
+    onResult?.({
+      hits,
+      errors,
+      answered,
+      total: practiceTotal,
+      accuracy:
+        practiceTotal > 0 ? Math.min(1, hits / (practiceTotal + errors)) : 0,
+      timing: timingAverage,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
@@ -723,7 +758,7 @@ export function PlayAlong({
           </>
         ) : null}
 
-        {piece.practice && piece.practice.length > 0 ? (
+        {!examMode && piece.practice && piece.practice.length > 0 ? (
           <div className="mt-4 rounded-xl border border-brass/20 bg-brass/[0.03] p-4">
             <p className="text-[10px] uppercase tracking-[0.14em] text-brass">
               {t("player.practicePlan")}
@@ -759,95 +794,99 @@ export function PlayAlong({
             </div>
           ) : null}
 
-          <div className="flex rounded-full border border-line p-0.5">
-            {(["wait", "tempo"] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => changeMode(option)}
-                aria-pressed={mode === option}
-                className={`rounded-full px-3 py-1.5 text-xs transition-colors ${
-                  mode === option ? "bg-white/10 text-ivory" : "text-muted hover:text-ivory"
-                }`}
-              >
-                {option === "wait" ? t("player.modeWait") : t("player.modeTempo")}
-              </button>
-            ))}
-          </div>
+          {!examMode ? (
+            <div className="flex rounded-full border border-line p-0.5">
+              {(["wait", "tempo"] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => changeMode(option)}
+                  aria-pressed={mode === option}
+                  className={`rounded-full px-3 py-1.5 text-xs transition-colors ${
+                    mode === option ? "bg-white/10 text-ivory" : "text-muted hover:text-ivory"
+                  }`}
+                >
+                  {option === "wait" ? t("player.modeWait") : t("player.modeTempo")}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-line bg-ink-2/40 p-3">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs text-muted">{t("player.practiceTempo")}</span>
-              <span className="font-mono text-xs text-ivory">{practiceBpm} bpm</span>
+        {!examMode ? (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-line bg-ink-2/40 p-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs text-muted">{t("player.practiceTempo")}</span>
+                <span className="font-mono text-xs text-ivory">{practiceBpm} bpm</span>
+              </div>
+              <input
+                type="range"
+                min={40}
+                max={maxTempo}
+                step={2}
+                value={practiceBpm}
+                onChange={(event) => setPracticeBpm(Number(event.target.value))}
+                aria-label={t("player.practiceTempo")}
+                className="mt-2 w-full accent-[#e6b566]"
+              />
+              <p className="mt-1 text-[10px] leading-relaxed text-muted">
+                {t("player.practiceTempoHint")}
+              </p>
             </div>
-            <input
-              type="range"
-              min={40}
-              max={maxTempo}
-              step={2}
-              value={practiceBpm}
-              onChange={(event) => setPracticeBpm(Number(event.target.value))}
-              aria-label={t("player.practiceTempo")}
-              className="mt-2 w-full accent-[#e6b566]"
-            />
-            <p className="mt-1 text-[10px] leading-relaxed text-muted">
-              {t("player.practiceTempoHint")}
-            </p>
-          </div>
 
-          <div className="rounded-xl border border-line bg-ink-2/40 p-3">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs text-muted">{t("player.practiceSection")}</span>
-              {loop ? (
+            <div className="rounded-xl border border-line bg-ink-2/40 p-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs text-muted">{t("player.practiceSection")}</span>
+                {loop ? (
+                  <button
+                    type="button"
+                    onClick={() => setLoop(null)}
+                    className="text-[11px] text-brass hover:underline"
+                  >
+                    {t("player.wholePiece")}
+                  </button>
+                ) : null}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
                 <button
                   type="button"
                   onClick={() => setLoop(null)}
-                  className="text-[11px] text-brass hover:underline"
+                  aria-pressed={!loop}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                    !loop
+                      ? "border-brass/60 bg-brass/10 text-ivory"
+                      : "border-line text-muted hover:border-line-strong hover:text-ivory"
+                  }`}
                 >
                   {t("player.wholePiece")}
                 </button>
-              ) : null}
-            </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => setLoop(null)}
-                aria-pressed={!loop}
-                className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
-                  !loop
-                    ? "border-brass/60 bg-brass/10 text-ivory"
-                    : "border-line text-muted hover:border-line-strong hover:text-ivory"
-                }`}
-              >
-                {t("player.wholePiece")}
-              </button>
-              {systems.map((system, systemIndex) => {
-                const value = {
-                  start: system.start,
-                  end: system.start + system.notes.length,
-                };
-                const active = loop?.start === value.start && loop?.end === value.end;
-                return (
-                  <button
-                    key={systemIndex}
-                    type="button"
-                    onClick={() => setLoop(active ? null : value)}
-                    aria-pressed={active}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
-                      active
-                        ? "border-brass/60 bg-brass/10 text-ivory"
-                        : "border-line text-muted hover:border-line-strong hover:text-ivory"
-                    }`}
-                  >
-                    {t("player.notesRange", { range: sectionLabel(system) })}
-                  </button>
-                );
-              })}
+                {systems.map((system, systemIndex) => {
+                  const value = {
+                    start: system.start,
+                    end: system.start + system.notes.length,
+                  };
+                  const active = loop?.start === value.start && loop?.end === value.end;
+                  return (
+                    <button
+                      key={systemIndex}
+                      type="button"
+                      onClick={() => setLoop(active ? null : value)}
+                      aria-pressed={active}
+                      className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                        active
+                          ? "border-brass/60 bg-brass/10 text-ivory"
+                          : "border-line text-muted hover:border-line-strong hover:text-ivory"
+                      }`}
+                    >
+                      {t("player.notesRange", { range: sectionLabel(system) })}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
+        ) : null}
 
         <div className={showHeading ? "mt-6" : "mt-4"}>
           {hand === "both" && hasLeft ? renderGrandScore() : renderScore()}
@@ -862,21 +901,27 @@ export function PlayAlong({
               if (mode === "tempo") startTempo();
             }}
           >
-            {mode === "tempo" ? t("player.startTempo") : t("player.start")}
+            {examMode
+              ? t("exam.startStation")
+              : mode === "tempo"
+                ? t("player.startTempo")
+                : t("player.start")}
           </button>
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={() => (demoing ? cancelDemo() : void playDemo())}
-          >
-            {demoing
-              ? t("player.stopDemo")
-              : loop
-                ? t("player.listenSection")
-                : hasLeft
-                  ? t("player.listenBoth")
-                  : t("player.listenFirst")}
-          </button>
+          {!examMode ? (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => (demoing ? cancelDemo() : void playDemo())}
+            >
+              {demoing
+                ? t("player.stopDemo")
+                : loop
+                  ? t("player.listenSection")
+                  : hasLeft
+                    ? t("player.listenBoth")
+                    : t("player.listenFirst")}
+            </button>
+          ) : null}
           {mic !== "on" ? <EnableMic compact /> : null}
         </div>
         <p className="mt-4 text-xs text-muted">
@@ -885,13 +930,18 @@ export function PlayAlong({
           {loop && loopLabel ? ` · ${t("player.loopOn", { range: loopLabel })}` : ""}
           {hasLeft && hand === "left" ? ` · ${t("player.leftSimplified")}` : ""}
         </p>
-        <Recorder className="mt-4" />
+        {!examMode ? <Recorder className="mt-4" /> : null}
       </div>
     );
   }
 
   // ------------------------------------------------------------- done
   if (phase === "done") {
+    if (examMode) {
+      return (
+        <div className="card p-8 text-center text-sm text-muted">{t("exam.analysing")}</div>
+      );
+    }
     const answered = hits + errors;
     const accuracy = answered > 0 ? hits / answered : 0;
     return (
@@ -993,13 +1043,15 @@ export function PlayAlong({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="btn btn-ghost px-3 py-1.5 text-xs"
-              onClick={() => setShowNames((value) => !value)}
-            >
-              {showNames ? t("player.hideNames") : t("player.showNames")}
-            </button>
+            {!examMode ? (
+              <button
+                type="button"
+                className="btn btn-ghost px-3 py-1.5 text-xs"
+                onClick={() => setShowNames((value) => !value)}
+              >
+                {showNames ? t("player.hideNames") : t("player.showNames")}
+              </button>
+            ) : null}
             <button
               type="button"
               className="btn btn-quiet px-3 py-1.5 text-xs"
@@ -1032,34 +1084,38 @@ export function PlayAlong({
         </div>
 
         <div className="mt-2 flex flex-wrap justify-center gap-2">
-          <button
-            type="button"
-            className="btn btn-ghost px-3 py-1.5 text-xs"
-            onClick={() =>
-              note.midis && note.midis.length > 1
-                ? getEngine().chordOn(note.midis, 1.6)
-                : getEngine().noteOn(note.midi, 1.4)
-            }
-          >
-            {t("player.hearThisNote")}
-          </button>
-          {note.midis && note.midis.length > 1 && mic === "on" ? (
-            <button
-              type="button"
-              className="btn btn-ghost px-3 py-1.5 text-xs"
-              onClick={() => void captureChord()}
-              disabled={capturingChord}
-            >
-              {capturingChord ? t("player.listeningChord") : t("player.captureChord")}
-            </button>
+          {!examMode ? (
+            <>
+              <button
+                type="button"
+                className="btn btn-ghost px-3 py-1.5 text-xs"
+                onClick={() =>
+                  note.midis && note.midis.length > 1
+                    ? getEngine().chordOn(note.midis, 1.6)
+                    : getEngine().noteOn(note.midi, 1.4)
+                }
+              >
+                {t("player.hearThisNote")}
+              </button>
+              {note.midis && note.midis.length > 1 && mic === "on" ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost px-3 py-1.5 text-xs"
+                  onClick={() => void captureChord()}
+                  disabled={capturingChord}
+                >
+                  {capturingChord ? t("player.listeningChord") : t("player.captureChord")}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="btn btn-ghost px-3 py-1.5 text-xs"
+                onClick={() => setShowKey((value) => !value)}
+              >
+                {showKey ? t("common.hideKey") : t("common.showKey")}
+              </button>
+            </>
           ) : null}
-          <button
-            type="button"
-            className="btn btn-ghost px-3 py-1.5 text-xs"
-            onClick={() => setShowKey((value) => !value)}
-          >
-            {showKey ? t("common.hideKey") : t("common.showKey")}
-          </button>
         </div>
       </div>
 

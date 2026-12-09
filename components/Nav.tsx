@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/learn", key: "nav.lessons" },
   { href: "/reading", key: "nav.reading" },
   { href: "/play", key: "nav.play" },
+  { href: "/exam", key: "nav.exams" },
 ] as const;
 
 function NavLinks({ className = "" }: { className?: string }) {
@@ -156,7 +157,7 @@ export function Nav() {
           </div>
         </div>
 
-        <NavLinks className="flex items-center gap-1 pb-2 sm:hidden" />
+        <NavLinks className="flex flex-wrap items-center gap-1 pb-2 sm:hidden" />
       </div>
     </header>
   );

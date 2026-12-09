@@ -17,7 +17,7 @@ export type LessonProgress = {
   completed: boolean;
 };
 
-export type SessionKind = "lesson" | "reading" | "piece" | "rhythm" | "ear";
+export type SessionKind = "lesson" | "reading" | "piece" | "rhythm" | "ear" | "exam";
 
 export type PracticeSession = {
   at: number;
@@ -32,9 +32,27 @@ export type PracticeSession = {
   timing?: number;
 };
 
+export type ExamStationResult = {
+  accuracy: number;
+  notes: number;
+  passed: boolean;
+  timing?: number;
+  at: number;
+};
+
+export type ExamProgress = {
+  attempts: number;
+  lastAt: number;
+  passed: boolean;
+  bestAccuracy: number;
+  /** Best result per station id, kept across attempts. */
+  stations: Record<string, ExamStationResult>;
+};
+
 export type Progress = {
   notes: Record<string, NoteStat>;
   lessons: Record<string, LessonProgress>;
+  exams: Record<string, ExamProgress>;
   days: string[];
   totalCorrect: number;
   totalAttempts: number;
@@ -46,6 +64,7 @@ const STORAGE_KEY = "mozart-teacher.progress.v1";
 const EMPTY: Progress = {
   notes: {},
   lessons: {},
+  exams: {},
   days: [],
   totalCorrect: 0,
   totalAttempts: 0,
@@ -99,11 +118,44 @@ function normaliseLessonProgress(value: unknown): Record<string, LessonProgress>
   return out;
 }
 
+function normaliseExamProgress(value: unknown): Record<string, ExamProgress> {
+  if (!isRecord(value)) return {};
+  const out: Record<string, ExamProgress> = {};
+  for (const [key, exam] of Object.entries(value)) {
+    if (!isRecord(exam)) continue;
+    const stations: Record<string, ExamStationResult> = {};
+    if (isRecord(exam.stations)) {
+      for (const [id, station] of Object.entries(exam.stations)) {
+        if (!isRecord(station)) continue;
+        stations[id] = {
+          accuracy: finite(station.accuracy),
+          notes: finite(station.notes),
+          passed: Boolean(station.passed),
+          timing:
+            typeof station.timing === "number" && Number.isFinite(station.timing)
+              ? station.timing
+              : undefined,
+          at: finite(station.at),
+        };
+      }
+    }
+    out[key] = {
+      attempts: finite(exam.attempts),
+      lastAt: finite(exam.lastAt),
+      passed: Boolean(exam.passed),
+      bestAccuracy: finite(exam.bestAccuracy),
+      stations,
+    };
+  }
+  return out;
+}
+
 function normaliseProgress(value: unknown): Progress {
-  if (!isRecord(value)) return { ...EMPTY, notes: {}, lessons: {}, days: [], sessions: [] };
+  if (!isRecord(value)) return { ...EMPTY, notes: {}, lessons: {}, exams: {}, days: [], sessions: [] };
   return {
     notes: normaliseNoteStats(value.notes),
     lessons: normaliseLessonProgress(value.lessons),
+    exams: normaliseExamProgress(value.exams),
     days: Array.isArray(value.days)
       ? value.days.filter((day): day is string => typeof day === "string").slice(-400)
       : [],
@@ -239,8 +291,75 @@ export function markLessonComplete(slug: string) {
   });
 }
 
+/**
+ * Record one full level-check attempt. Station results are merged with the
+ * previous bests, so a pass is never lost, and the attempt is also written to
+ * the practice log as an `exam` session.
+ */
+export function recordExamAttempt(
+  level: number,
+  results: {
+    stationId: string;
+    accuracy: number;
+    notes: number;
+    passed: boolean;
+    timing?: number;
+  }[],
+  label?: string,
+) {
+  if (results.length === 0) return;
+  const current = read();
+  const key = `level-${level}`;
+  const prev = current.exams[key] ?? {
+    attempts: 0,
+    lastAt: 0,
+    passed: false,
+    bestAccuracy: 0,
+    stations: {},
+  };
+
+  const stations: Record<string, ExamStationResult> = { ...prev.stations };
+  for (const result of results) {
+    const before = stations[result.stationId];
+    stations[result.stationId] = {
+      accuracy: Math.max(before?.accuracy ?? 0, result.accuracy),
+      notes: result.notes,
+      passed: Boolean(before?.passed) || result.passed,
+      timing: result.timing ?? before?.timing,
+      at: Date.now(),
+    };
+  }
+
+  const overall = results.reduce((sum, result) => sum + result.accuracy, 0) / results.length;
+  const allPassed = results.every((result) => result.passed);
+  const entry: PracticeSession = {
+    at: Date.now(),
+    kind: "exam",
+    id: key,
+    accuracy: overall,
+    notes: results.reduce((sum, result) => sum + result.notes, 0),
+    label,
+  };
+
+  write({
+    ...current,
+    exams: {
+      ...current.exams,
+      [key]: {
+        attempts: prev.attempts + 1,
+        lastAt: Date.now(),
+        passed: prev.passed || allPassed,
+        bestAccuracy: Math.max(prev.bestAccuracy, overall),
+        stations,
+      },
+    },
+    sessions: [entry, ...current.sessions].slice(0, 200),
+    days: current.days.includes(today()) ? current.days : [...current.days, today()].slice(-400),
+  });
+}
+
 export function resetProgress() {
-  write({ ...EMPTY, notes: {}, lessons: {}, days: [], sessions: [] });
+  write({ ...EMPTY, notes: {}, lessons: {}, exams: {}, days: [], sessions: [] });
 }
 
 export function noteAccuracy(progress: Progress, midi: number): number | null {

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
+import { LevelCheckCard } from "@/components/LevelCheckCard";
 import {
   LESSON_CATEGORY_KEY,
   LESSON_LEVELS,
@@ -33,9 +34,11 @@ export function Check({ className = "" }: { className?: string }) {
 export function PathList({
   showHeader = true,
   category = "all",
+  showChecks = true,
 }: {
   showHeader?: boolean;
   category?: LessonCategory | "all";
+  showChecks?: boolean;
 }) {
   const progress = useProgress();
   const { t } = useTranslation();
@@ -119,6 +122,7 @@ export function PathList({
                   );
                 })}
               </div>
+              {showChecks ? <LevelCheckCard level={level} /> : null}
             </div>
           );
         })}

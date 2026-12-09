@@ -18,6 +18,7 @@ At a glance:
 - **32 lessons** in six levels, from finding middle C to performing
 - **60 bundled pieces** — a 37-piece graded course and a 23-piece public-domain library
 - **132 drills and sight-reading shapes**, plus a metronome, rhythm trainer and ear training
+- **Six level checks** — a four-station mock exam at each level boundary
 - **Microphone, MIDI, on-screen keys or computer keyboard** as input
 - **French and English**, French by default
 - **Nothing uploaded** — analysis, progress and recordings stay on your device
@@ -28,6 +29,7 @@ At a glance:
 - [The course](#the-course-learn)
 - [Playing pieces](#playing-pieces-play)
 - [Practice tools](#practice-tools)
+- [Level checks](#level-checks-exam)
 - [Your own music](#your-own-music)
 - [Progress and feedback](#progress-and-feedback)
 - [How it listens](#how-it-listens)
@@ -119,6 +121,23 @@ The sight-reading drill mid-round: one note on the staff, live streak and accura
 keyboard as a fallback when the microphone is off.
 
 ![The sight-reading drill showing a note on the treble staff, progress, accuracy statistics and the on-screen keyboard](docs/screenshots/read-notes.png)
+
+## Level checks (`/exam`)
+
+Six checkpoints, one per level, sit between the course levels. Each is four short stations built
+from tools that already exist, so the check tests the whole curriculum rather than one lesson:
+
+| Station | Reuses | Pass looks like |
+| --- | --- | --- |
+| Piece | the player in wait mode | accurate run-through of a level piece |
+| Technique | a scale or arpeggio exercise | accurate run-through |
+| Sight-reading | an unseen reading drill | accuracy and pace |
+| Ear | note or interval questions | 75–85% correct |
+
+The report says which strands passed and which need work. The same readiness dots appear on
+`/learn`, between levels. **Nothing is locked**: a check is a compass, not a gate — passing it
+unlocks the next-level recommendation, not the content. The app grades pitch and timing, not
+tone, posture, pedalling or interpretation, and the check says so plainly.
 
 ## Your own music
 
@@ -212,6 +231,7 @@ lib/
                    and the parsed Piece list with licence metadata (index.ts)
   pieces.ts        course + library lookup, hrefs and prev/next navigation
   recommendations.ts  explainable "continue / needs work / next" suggestions
+  exams.ts         six level checks: stations, pass marks, strand readiness
   practice-prefs.ts   remembers the practice tempo per piece
   custom-pieces.ts    localStorage songbook: import, validate, delete, JSON backup
   curriculum.ts    lesson + piece content, bilingual (Localized = { fr, en });
@@ -231,7 +251,9 @@ components/
   Staff.tsx        VexFlow staff rendering: clefs, key/time signatures, notes,
                    rests, ties, slurs, dynamics, articulations, repeat barlines
   ReadingDrill.tsx the drill state machine
-  PlayAlong.tsx    wait/tempo player, practice tempo, section looping
+  PlayAlong.tsx    wait/tempo player, practice tempo, section looping, exam mode
+  ExamRunner.tsx   four-station level check, report and retake flow
+  EarStation.tsx   note/interval station used by the checks
   ImportPiece.tsx  file drop, paste, preview, manual entry
   SongBook.tsx     course/library/mine tabs, filters, recommendations
   ...
@@ -299,4 +321,4 @@ and other providers can be added without touching the drills.
    offset.
 3. Full multi-voice score layout: first/second endings, beaming, clef changes, 8va spans.
 4. Grow the advanced public-domain repertoire beyond the current three excerpts.
-5. Optional teacher review of recordings and a mock-exam mode.
+5. Optional teacher review of recordings, and adaptive level-check thresholds.

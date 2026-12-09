@@ -124,12 +124,12 @@ export default function Home() {
         <Keyboard low={48} high={72} labels="c" keyWidth={70} />
       </section>
 
-      <PathList />
+      <PathList showChecks={false} />
 
       <PracticePlan />
 
       {/* ----------------------------------------------------------- tools */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {[
           {
             href: "/play",
@@ -154,6 +154,12 @@ export default function Home() {
             title: t("home.toolEarTitle"),
             text: t("home.toolEarText"),
             cta: t("home.toolEarCta"),
+          },
+          {
+            href: "/exam",
+            title: t("home.toolExamTitle"),
+            text: t("home.toolExamText"),
+            cta: t("home.toolExamCta"),
           },
         ].map((tool) => (
           <Link

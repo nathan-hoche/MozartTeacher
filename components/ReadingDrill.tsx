@@ -36,6 +36,8 @@ type Props = {
   nextLabel?: string;
   /** Set false in an exam: the exam records its own attempt. */
   record?: boolean;
+  /** Hide the answer reveal, skip and reference-tone aids. */
+  examMode?: boolean;
   onResult?: (result: ReadingDrillResult) => void;
 };
 
@@ -74,6 +76,7 @@ export function ReadingDrill({
   nextHref,
   nextLabel,
   record = true,
+  examMode = false,
   onResult,
 }: Props) {
   const { mic } = useEngineState();
@@ -362,13 +365,15 @@ export function ReadingDrill({
                   : t("drill.bassClef")
                 : t("drill.playThisNote")}
             </span>
-            <button
-              type="button"
-              className="btn btn-quiet px-2 py-1 text-xs"
-              onClick={() => target !== undefined && getEngine().noteOn(target, 1.4)}
-            >
-              {t("common.hearIt")}
-            </button>
+            {!examMode ? (
+              <button
+                type="button"
+                className="btn btn-quiet px-2 py-1 text-xs"
+                onClick={() => target !== undefined && getEngine().noteOn(target, 1.4)}
+              >
+                {t("common.hearIt")}
+              </button>
+            ) : null}
           </div>
 
           {config.mode === "staff" && target !== undefined ? (
@@ -403,26 +408,28 @@ export function ReadingDrill({
             )}
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-            <button
-              type="button"
-              className="btn btn-ghost px-3 py-1.5 text-xs"
-              onClick={() => setRevealed((value) => !value)}
-            >
-              {revealed ? t("common.hideKey") : t("common.showKey")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost px-3 py-1.5 text-xs"
-              onClick={() => {
-                clearTimer();
-                if (index + 1 >= queue.length) setPhase("done");
-                else showPrompt(index + 1);
-              }}
-            >
-              {t("common.skip")}
-            </button>
-          </div>
+          {!examMode ? (
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                className="btn btn-ghost px-3 py-1.5 text-xs"
+                onClick={() => setRevealed((value) => !value)}
+              >
+                {revealed ? t("common.hideKey") : t("common.showKey")}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost px-3 py-1.5 text-xs"
+                onClick={() => {
+                  clearTimer();
+                  if (index + 1 >= queue.length) setPhase("done");
+                  else showPrompt(index + 1);
+                }}
+              >
+                {t("common.skip")}
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <div className="card mx-auto w-full max-w-3xl p-4 sm:p-5">

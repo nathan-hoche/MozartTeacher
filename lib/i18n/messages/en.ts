@@ -148,6 +148,7 @@ export const en: Messages = {
     kindExercise: "Exercise",
     kindEar: "Ear",
     kindReview: "Review",
+    kindExam: "Level check",
     masteryTitle: "Skill mastery",
     masterySubtitle: "Lessons and best drill scores by class",
     masteryLessons: "{{completed}} / {{total}} lessons",

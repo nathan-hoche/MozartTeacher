@@ -150,6 +150,7 @@ export const fr = {
     kindExercise: "Exercice",
     kindEar: "Oreille",
     kindReview: "Révision",
+    kindExam: "Contrôle",
     masteryTitle: "Maîtrise des compétences",
     masterySubtitle: "Leçons et meilleurs scores par discipline",
     masteryLessons: "{{completed}} / {{total}} leçons",

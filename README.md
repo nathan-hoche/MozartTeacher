@@ -74,7 +74,7 @@ barlines, stacked chords, tuplets, ornaments, fingerings, text marks, sustain pe
 and segno.
 
 The home page turns all of this into a rotating daily plan built from your lessons, weak
-pieces, drills and ear training, and shows mastery by strand.
+pieces, drills, ear training and any due level check, and shows mastery by strand.
 
 ## Playing pieces (`/play`)
 
@@ -135,9 +135,11 @@ from tools that already exist, so the check tests the whole curriculum rather th
 | Ear | note or interval questions | 75–85% correct |
 
 The report says which strands passed and which need work. The same readiness dots appear on
-`/learn`, between levels. **Nothing is locked**: a check is a compass, not a gate — passing it
-unlocks the next-level recommendation, not the content. The app grades pitch and timing, not
-tone, posture, pedalling or interpretation, and the check says so plainly.
+`/learn`, between levels, and once a level's lessons are complete the check joins the daily
+plan, pointing at the weakest strand until it is passed. **Nothing is locked**: a check is a
+compass, not a gate — passing it unlocks the next-level recommendation, not the content. The
+app grades pitch and timing, not tone, posture, pedalling or interpretation, and the check
+says so plainly.
 
 ## Your own music
 

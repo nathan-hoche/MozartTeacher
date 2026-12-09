@@ -16,6 +16,7 @@ const KIND_KEY: Record<PlanKind, string> = {
   exercise: "kindExercise",
   ear: "kindEar",
   review: "kindReview",
+  exam: "kindExam",
 };
 
 export function PracticePlan({ showMastery = true }: { showMastery?: boolean }) {

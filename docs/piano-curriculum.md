@@ -212,7 +212,7 @@ The home page builds a rotating daily plan from the next lesson, a recommended p
 | Sight-reading | sight-reading | an unseen staff drill |
 | Ear | aural | note or interval questions |
 
-The report records the best result per station, feeds the readiness dots on `/learn`, and never locks the next level. This is the app's answer to the "repertoire spike" problem: a learner can see that they play the piece but are not yet reading at the same level, and the report points at the strand to train.
+The report records the best result per station, feeds the readiness dots on `/learn`, and never locks the next level. Once every lesson in a level is complete, the check also enters the daily plan and stays there until it is verified, naming the weakest strand to train first. This is the app's answer to the "repertoire spike" problem: a learner can see that they play the piece but are not yet reading at the same level, and the report points at the strand to train.
 
 ---
 

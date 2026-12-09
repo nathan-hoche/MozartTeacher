@@ -294,6 +294,7 @@ export function ExamRunner({ exam }: { exam: LevelExam }) {
             config={station.config}
             sessionId={`exam-${exam.level}-${station.id}`}
             record={false}
+            examMode
             onResult={(result) =>
               handleResult(station, {
                 accuracy: result.accuracy,

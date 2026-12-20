@@ -5,6 +5,7 @@ import { Footer } from "@/components/Footer";
 import { I18nProvider } from "@/components/I18nProvider";
 import { NoteFormatProvider } from "@/components/NoteFormatProvider";
 import { fr } from "@/lib/i18n/messages/fr";
+import { withBasePath } from "@/lib/base-path";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
   title: fr.meta.home,
   description: fr.meta.description,
   applicationName: "Mozart Teacher",
-  manifest: "/manifest.webmanifest",
+  manifest: withBasePath("/manifest.webmanifest"),
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -35,10 +36,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: withBasePath("/icons/icon-192.png"), sizes: "192x192", type: "image/png" },
+      { url: withBasePath("/icons/icon-512.png"), sizes: "512x512", type: "image/png" },
     ],
-    apple: "/icons/apple-touch-icon.png",
+    apple: withBasePath("/icons/apple-touch-icon.png"),
   },
 };
 

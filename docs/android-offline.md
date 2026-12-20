@@ -5,7 +5,9 @@ need a server, a network connection, or a hosting account.
 
 ## Install
 
-1. Copy `MozartTeacher-offline.apk` to the phone (USB, cloud drive, or `adb install`).
+1. Build the APK with `npm run mobile:apk` (see below); the debug APK is not committed to the
+   repository. Copy `android/app/build/outputs/apk/debug/app-debug.apk` to the phone (USB,
+   cloud drive, or `adb install`).
 2. Open the file and allow **Install unknown apps** for the app you use to open it.
 3. Install, open **Mozart Teacher**, and grant the microphone permission when asked.
 

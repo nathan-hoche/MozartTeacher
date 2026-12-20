@@ -4,9 +4,55 @@ import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { useNoteFormat } from "@/components/NoteFormatProvider";
 import { LIBRARY_PIECES } from "@/lib/library";
+import { withBasePath } from "@/lib/base-path";
 import { useLocale } from "@/lib/i18n/client";
 import { pick } from "@/lib/i18n/config";
 import { renderNoteText } from "@/lib/notes";
+
+const BUNDLED_ASSETS = [
+  {
+    name: "Salamander Grand Piano V3",
+    author: "Alexander Holm",
+    license: "CC BY 3.0",
+    file: "/licenses/salamander-CC-BY-3.0.txt",
+  },
+  {
+    name: "Basic Pitch",
+    author: "Spotify AB",
+    license: "Apache-2.0",
+    file: "/licenses/basic-pitch-Apache-2.0.txt",
+  },
+  {
+    name: "VexFlow",
+    author: "VexFlow contributors",
+    license: "MIT",
+    file: "/licenses/vexflow-MIT.txt",
+  },
+  {
+    name: "Bravura",
+    author: "Steinberg Media Technologies GmbH",
+    license: "SIL OFL 1.1",
+    file: "/licenses/bravura-OFL-1.1.txt",
+  },
+  {
+    name: "Geist & Geist Mono",
+    author: "The Geist Project Authors",
+    license: "SIL OFL 1.1",
+    file: "/licenses/geist-OFL-1.1.txt",
+  },
+  {
+    name: "Instrument Serif",
+    author: "The Instrument Serif Project Authors",
+    license: "SIL OFL 1.1",
+    file: "/licenses/instrument-serif-OFL-1.1.txt",
+  },
+  {
+    name: "Mozart Teacher",
+    author: "Nathan Hoche",
+    license: "MIT",
+    file: "/licenses/mozart-teacher-MIT.txt",
+  },
+] as const;
 
 export default function CreditsPage() {
   const { t } = useTranslation();
@@ -56,6 +102,36 @@ export default function CreditsPage() {
           </li>
         ))}
       </ul>
+
+      <section aria-labelledby="bundled-credits" className="space-y-3">
+        <h2 id="bundled-credits" className="display text-2xl text-ivory">
+          {t("playPage.bundledTitle")}
+        </h2>
+        <p className="max-w-2xl text-sm leading-relaxed text-muted">
+          {t("playPage.bundledIntro")}
+        </p>
+        <ul className="divide-y divide-line/60 rounded-xl border border-line bg-panel/40">
+          {BUNDLED_ASSETS.map((asset) => (
+            <li
+              key={asset.name}
+              className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm sm:px-5"
+            >
+              <span className="text-ivory">
+                {asset.name}
+                <span className="ml-2 text-[11px] text-muted">{asset.author}</span>
+              </span>
+              <a
+                href={withBasePath(asset.file)}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-brass hover:underline"
+              >
+                {asset.license}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

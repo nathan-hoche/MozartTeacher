@@ -34,6 +34,7 @@ export const fr = {
   footer: {
     privacy: "L'audio est analysé dans votre navigateur. Rien n'est enregistré ni envoyé.",
     settings: "Réglages",
+    credits: "Crédits et licences",
     tagline: "Pensé pour progresser sur votre piano",
   },
 
@@ -337,6 +338,9 @@ export const fr = {
     creditsTitle: "Sources et licences",
     creditsIntro:
       "Tous les morceaux de la bibliothèque sont dans le domaine public. Les transcriptions ABC simplifiées sont fournies par Mozart Teacher ; les mélodies d'origine appartiennent à leurs compositeurs.",
+    bundledTitle: "Ressources et technologies intégrées",
+    bundledIntro:
+      "Ces ressources tierces sont livrées avec l'application sous leurs propres licences. Leurs textes complets sont accessibles ci-dessous.",
     creditsBack: "← Répertoire",
   },
 

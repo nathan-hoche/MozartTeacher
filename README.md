@@ -11,6 +11,8 @@ Play a note and the app hears it through your microphone, then tells you whether
 note on the page. Every exercise is something you play, not something you click. That
 call-and-response loop is the whole product.
 
+**Live demo:** <https://nathan-hoche.github.io/MozartTeacher/>
+
 ![Mozart Teacher home screen with the lesson call to action, microphone setup card and on-screen piano](docs/screenshots/home.png)
 
 At a glance:
@@ -36,6 +38,8 @@ At a glance:
 - [Languages](#languages)
 - [Android app (fully offline)](#android-app-fully-offline)
 - [For developers](#for-developers)
+- [Deploying to GitHub Pages](#deploying-to-github-pages)
+- [Licence](#licence)
 - [Known limits](#known-limits)
 - [Roadmap](#roadmap)
 
@@ -199,8 +203,7 @@ will list every missing key), and add the strings to `curriculum.ts`.
 The Android build bundles the static export, piano samples and the Basic Pitch model inside
 the APK. It needs no hosting and no network after installation.
 
-- APK: `MozartTeacher-offline.apk` (debug, sideload)
-- Rebuild: `npm run mobile:apk` (JDK 21 + Android SDK)
+- Build: `npm run mobile:apk` (JDK 21 + Android SDK) — the debug APK is not committed
 - Install and release notes: [`docs/android-offline.md`](docs/android-offline.md)
 
 The static export is also why the web build is no longer request-rendered: language and
@@ -291,6 +294,38 @@ npm run check:imports    # exercise the ABC, MusicXML and MIDI readers
 polyphony matters — a short microphone clip of a chord — but it needs ~1 s per inference, so
 it is deliberately not on the fast call-and-response path. The input layer is shaped so MIDI
 and other providers can be added without touching the drills.
+
+## Deploying to GitHub Pages
+
+The app is a static export, so it runs on GitHub Pages as-is. The workflow in
+`.github/workflows/deploy-pages.yml` builds `out/` and publishes it whenever `main` is
+pushed.
+
+1. In the repository settings, open **Pages** and set **Source** to **GitHub Actions**.
+2. Push to `main` (or run the workflow manually). The site is published at
+   `https://<user>.github.io/<repo>/`.
+
+The workflow sets `NEXT_PUBLIC_BASE_PATH=/<repo>` so links and public assets resolve under
+the project sub-path. To deploy at a domain root (a custom domain or a `<user>.github.io`
+repository), set `NEXT_PUBLIC_BASE_PATH` to empty in the workflow. The Android build is
+unaffected: without the variable, it still builds for the root.
+
+Locally you can reproduce the Pages build with:
+
+```bash
+NEXT_PUBLIC_BASE_PATH=/MozartTeacher npm run build
+```
+
+Note that the microphone requires a secure context; GitHub Pages serves the site over HTTPS.
+
+## Licence
+
+The code and content of this repository are released under the [MIT License](LICENSE).
+Bundled third-party assets (piano samples, Basic Pitch model, VexFlow/Bravura and web fonts)
+keep their own licences; see [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). Full licence
+texts ship with the app in `public/licenses/` and are linked from the in-app credits page
+(`/play/credits`). Bundled library pieces are public-domain melodies with per-piece credits on
+`/play/credits`.
 
 ## Known limits
 

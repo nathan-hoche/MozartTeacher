@@ -1,6 +1,7 @@
 "use client";
 
 import { getEngine } from "./engine";
+import { withBasePath } from "./base-path";
 
 export type TranscribedNote = {
   midi: number;
@@ -26,7 +27,7 @@ async function loadBasicPitch() {
   if (!modelPromise) {
     modelPromise = (async () => {
       const { BasicPitch } = await import("@spotify/basic-pitch");
-      return new BasicPitch("/models/basic-pitch/model.json");
+      return new BasicPitch(withBasePath("/models/basic-pitch/model.json"));
     })().catch((error) => {
       // Do not cache a failed load forever: a transient network error should
       // be retryable on the next capture.

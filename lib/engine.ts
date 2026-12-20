@@ -3,6 +3,7 @@
 import * as Tone from "tone";
 import { PitchDetector } from "pitchy";
 import { frequencyToMidi, midiToName } from "./music";
+import { withBasePath } from "./base-path";
 
 export type MicState = "idle" | "starting" | "on" | "denied" | "error" | "unsupported";
 export type PianoState = "idle" | "loading" | "ready" | "fallback";
@@ -31,7 +32,7 @@ export type EngineState = {
 
 const INITIAL: EngineState = { mic: "idle", piano: "idle", errorCode: null, sampleRate: 0 };
 
-const SALAMANDER = "/audio/salamander/";
+const SALAMANDER = withBasePath("/audio/salamander/");
 const SAMPLE_NOTES = [
   "A1", "C2", "D#2", "F#2",
   "A2", "C3", "D#3", "F#3",

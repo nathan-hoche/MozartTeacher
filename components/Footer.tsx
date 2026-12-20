@@ -15,6 +15,10 @@ export function Footer() {
             {t("footer.settings")}
           </Link>
           <span className="text-line-strong">·</span>
+          <Link href="/play/credits" className="hover:text-ivory">
+            {t("footer.credits")}
+          </Link>
+          <span className="text-line-strong">·</span>
           <span>{t("footer.tagline")}</span>
         </p>
       </div>

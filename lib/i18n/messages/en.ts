@@ -34,6 +34,7 @@ export const en: Messages = {
   footer: {
     privacy: "Audio is analysed in your browser. Nothing is recorded, stored, or uploaded.",
     settings: "Settings",
+    credits: "Credits & licences",
     tagline: "Made for practising at your own keys",
   },
 
@@ -333,6 +334,9 @@ export const en: Messages = {
     creditsTitle: "Sources and licences",
     creditsIntro:
       "Every piece in the library is in the public domain. The simplified ABC transcriptions are provided by Mozart Teacher; the original melodies belong to their composers.",
+    bundledTitle: "Bundled assets and technology",
+    bundledIntro:
+      "These third-party works ship with the app under their own licences. Their full licence texts are linked below.",
     creditsBack: "← Songbook",
   },
 

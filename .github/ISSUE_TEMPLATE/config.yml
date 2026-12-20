@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/nathan-hoche/MozartTeacher/discussions
+    about: Ask questions, share feedback or discuss ideas with the community.
+  - name: Security vulnerability
+    url: https://github.com/nathan-hoche/MozartTeacher/security/advisories/new
+    about: Please report security issues privately, not as a public issue.

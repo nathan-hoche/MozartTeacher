@@ -1,0 +1,39 @@
+name: Feature request
+description: Suggest an improvement to the app, curriculum or docs
+labels: ["enhancement", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For big changes, please describe the problem and approach before writing code.
+        Never propose copyrighted music, recordings, fonts or images.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Who is it for, and what is hard today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior or content you would like.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Lessons / curriculum
+        - Songbook / repertoire
+        - Audio / microphone / MIDI
+        - Android app
+        - UI / accessibility / translations
+        - Documentation / tooling
+        - Other

@@ -19,7 +19,7 @@ sideloading. A Play Store release needs a release keystore and an `.aab`.
 Requirements:
 
 - Node 22+
-- JDK 21 (`JAVA_HOME` pointing at it)
+- JDK 21 (`JAVA_HOME` pointing at it — Java 25 has no compiler and fails the Gradle build)
 - Android SDK with platform 36 and build-tools 36
 
 ```bash
@@ -28,6 +28,10 @@ npm run mobile:apk
 ```
 
 The output is `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+For signed release APK/AAB builds, keystore setup and Play Store publishing, see
+[`releasing.md`](releasing.md). Keystores and `keystore.properties` are gitignored and must
+never be committed.
 
 Useful commands:
 

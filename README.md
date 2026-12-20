@@ -4,6 +4,11 @@
 
 # Mozart Teacher
 
+[![Deploy to GitHub Pages](https://github.com/nathan-hoche/MozartTeacher/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/nathan-hoche/MozartTeacher/actions/workflows/deploy-pages.yml)
+[![CI](https://github.com/nathan-hoche/MozartTeacher/actions/workflows/ci.yml/badge.svg)](https://github.com/nathan-hoche/MozartTeacher/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node 22+](https://img.shields.io/badge/node-22%2B-brightgreen.svg)](#quick-start)
+
 **A piano course that listens.** Start from zero on a real piano — acoustic or digital, no
 MIDI cable required.
 
@@ -39,6 +44,7 @@ At a glance:
 - [Android app (fully offline)](#android-app-fully-offline)
 - [For developers](#for-developers)
 - [Deploying to GitHub Pages](#deploying-to-github-pages)
+- [Contributing and community](#contributing-and-community)
 - [Licence](#licence)
 - [Known limits](#known-limits)
 - [Roadmap](#roadmap)
@@ -203,8 +209,12 @@ will list every missing key), and add the strings to `curriculum.ts`.
 The Android build bundles the static export, piano samples and the Basic Pitch model inside
 the APK. It needs no hosting and no network after installation.
 
-- Build: `npm run mobile:apk` (JDK 21 + Android SDK) — the debug APK is not committed
-- Install and release notes: [`docs/android-offline.md`](docs/android-offline.md)
+- Download: [latest GitHub Release](https://github.com/nathan-hoche/MozartTeacher/releases/latest)
+  (signed release APK and AAB)
+- Debug build: `npm run mobile:apk` (JDK 21 + Android SDK; debug APK is not committed)
+- Release signing, Play Store checklist and offline notes:
+  [`docs/android-offline.md`](docs/android-offline.md) and
+  [`docs/releasing.md`](docs/releasing.md)
 
 The static export is also why the web build is no longer request-rendered: language and
 note-name preferences are applied client-side from cookies after hydration.
@@ -317,6 +327,19 @@ NEXT_PUBLIC_BASE_PATH=/MozartTeacher npm run build
 ```
 
 Note that the microphone requires a secure context; GitHub Pages serves the site over HTTPS.
+
+## Contributing and community
+
+Contributions are welcome — lessons, translations, public-domain tunes, fixes and docs.
+
+- Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for setup, checks and the project layout.
+- Be respectful: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) (Contributor Covenant 2.1).
+- Report security issues privately via [`SECURITY.md`](SECURITY.md).
+- Questions and ideas: [GitHub Discussions](https://github.com/nathan-hoche/MozartTeacher/discussions)
+  or [Issues](https://github.com/nathan-hoche/MozartTeacher/issues).
+- Privacy details: [`PRIVACY.md`](PRIVACY.md). Changes: [`CHANGELOG.md`](CHANGELOG.md).
+- `main` is protected by a ruleset; pull requests run CI (`web` checks and an Android debug
+  build) and Pages deploys after merge.
 
 ## Licence
 

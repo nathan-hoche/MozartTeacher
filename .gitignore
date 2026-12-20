@@ -46,3 +46,10 @@ next-env.d.ts
 # local mobile builds
 *.apk
 *.aab
+
+# Android release signing (never commit keys or passwords)
+*.jks
+*.keystore
+android/keystore/
+android/keystore.properties
+android/signing.properties

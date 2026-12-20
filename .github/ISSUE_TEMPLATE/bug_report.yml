@@ -1,0 +1,58 @@
+name: Bug report
+description: Something is broken or behaves unexpectedly
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please do not include private information or security
+        vulnerabilities here — see SECURITY.md for private reporting.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the page/lesson/piece and the input you used.
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where did it happen?
+      options:
+        - Web (browser on desktop)
+        - Web (browser on phone/tablet)
+        - Android app (APK)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser / device / version
+      placeholder: "e.g. Chrome 140 on macOS, or Android 15 on Pixel 8, app 1.1"
+  - type: dropdown
+    id: input
+    attributes:
+      label: Input method
+      options:
+        - Microphone
+        - MIDI keyboard
+        - On-screen keys / computer keyboard
+        - Imported file
+        - Not applicable
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, console errors or other context
+      render: text

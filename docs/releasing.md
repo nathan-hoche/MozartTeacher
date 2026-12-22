@@ -64,10 +64,12 @@ Bump `versionCode`/`versionName` in `android/app/build.gradle` before each new r
 ```bash
 # from the repo root after committing and pushing main
 cp android/app/build/outputs/apk/release/app-release.apk MozartTeacher-<version>.apk
-cp android/app/build/outputs/bundle/release/app-release.aab MozartTeacher-<version>.aab
-gh release create v<version> MozartTeacher-<version>.apk MozartTeacher-<version>.aab \
+gh release create v<version> MozartTeacher-<version>.apk \
   --title "Mozart Teacher <version>" --notes-file <notes>
 ```
+
+Attach only the signed APK to the GitHub Release. The `.aab` is for Play Store submission only
+and cannot be installed directly by users.
 
 Never attach debug-signed or unsigned builds as a release APK.
 

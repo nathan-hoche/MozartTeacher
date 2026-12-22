@@ -210,7 +210,7 @@ The Android build bundles the static export, piano samples and the Basic Pitch m
 the APK. It needs no hosting and no network after installation.
 
 - Download: [latest GitHub Release](https://github.com/nathan-hoche/MozartTeacher/releases/latest)
-  (signed release APK and AAB)
+  (signed release APK)
 - Debug build: `npm run mobile:apk` (JDK 21 + Android SDK; debug APK is not committed)
 - Release signing, Play Store checklist and offline notes:
   [`docs/android-offline.md`](docs/android-offline.md) and
